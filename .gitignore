@@ -1,3 +1,8 @@
+# Documentación técnica interna y memorias
+Memoria*
+*.pdf
+document_styled.html
+
 # Entorno y Secretos
 .env
 *.env

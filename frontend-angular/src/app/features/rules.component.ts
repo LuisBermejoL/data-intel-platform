@@ -1,10 +1,10 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HeaderComponent } from '../../shared/header.component';
-import { ApiService } from '../../core/api.service';
-import { AuthService } from '../../core/auth.service';
-import { FilterRule, Source } from '../../core/models';
+import { HeaderComponent } from '../shared/header.component';
+import { ApiService } from '../core/api.service';
+import { AuthService } from '../core/auth.service';
+import { FilterRule, Source } from '../core/models';
 
 /**
  * Vista 3: Gestión de Fuentes de Scraping y Reglas Heurísticas.

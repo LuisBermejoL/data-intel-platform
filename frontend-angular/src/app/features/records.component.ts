@@ -1,9 +1,9 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HeaderComponent } from '../../shared/header.component';
-import { ApiService } from '../../core/api.service';
-import { ProcessedRecord } from '../../core/models';
+import { HeaderComponent } from '../shared/header.component';
+import { ApiService } from '../core/api.service';
+import { ProcessedRecord } from '../core/models';
 
 /**
  * Vista 2: Explorador de Registros con Búsqueda Instantánea Full-Text (GIN).

@@ -1,8 +1,8 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { HeaderComponent } from '../../shared/header.component';
-import { ApiService } from '../../core/api.service';
-import { CategoryMetric } from '../../core/models';
+import { HeaderComponent } from '../shared/header.component';
+import { ApiService } from '../core/api.service';
+import { CategoryMetric } from '../core/models';
 
 /**
  * Vista 1: Dashboard Ejecutivo.
