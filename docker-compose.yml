@@ -4,6 +4,8 @@ services:
     container_name: intel_postgres
     restart: "no"
     profiles: ["db-manual"] # No arranca automáticamente con 'docker compose up'
+    ports:
+      - "5432:5432" # Expuesto para desarrollo local y pruebas de conexión directas
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-intel_db}
       POSTGRES_USER: ${POSTGRES_USER:-intel_admin}
