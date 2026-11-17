@@ -1,27 +1,27 @@
 # Data Intel Platform
-### Plataforma Distribuida de Extracción Web Heurística, Inferencia NLP con LLM y Analítica Reactiva
+### Plataforma Distribuida de Extracción Web Heurística, Inferencia NLP con LLM y Analítica Empresarial
 
-**Data Intel Platform** es un ecosistema distribuido y endurecido en ciberseguridad diseñado para la **monitorización continua, deduplicación criptográfica, análisis semántico en tiempo real mediante LLM ultrarrápido (Groq LPU) y explotación analítica** de fuentes de información web no estructuradas (portales de noticias, boletines regulatorios, artículos técnicos y feeds RSS/Atom).
+Sistema de inteligencia operativa distribuido diseñado para la monitorización continua de fuentes web no estructuradas (noticias, boletines regulatorios, APIs y feeds RSS), deduplicación criptográfica, inferencia semántica ultrarrápida con LLM (**Groq Cloud LPU**) y visualización analítica con latencias de búsqueda Full-Text sub-100ms.
 
 ---
 
-## 🏛️ Arquitectura del Sistema y Tecnologías
+## 🏛️ Arquitectura del Sistema y Funcionamiento por Módulos
 
-El sistema se compone de cuatro componentes desacoplados que interactúan a través de redes aisladas y contratos estrictos:
+El ecosistema está desacoplado en cuatro servicios autónomos orquestados mediante contenedores y redes segmentadas:
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
 │                        FUENTES WEB EXTERNAS                            │
 │           (Portales HTML, Noticias, Boletines RSS, APIs JSON)           │
 └──────────────────────────────────┬─────────────────────────────────────┘
-                                   │ HTTPS / Streaming (Max 5MB)
+                                   │ HTTPS / TLS
                                    ▼
 ┌────────────────────────────────────────────────────────────────────────┐
 │                   WORKER INGESTA & NLP (Python 3.12+)                  │
-│  - Descarga controlada (User-Agent rotativo, blindaje anti-SSRF)       │
+│  - Descarga controlada (User-Agent rotativo, prevención SSRF)          │
 │  - Deduplicación local SHA-256 (`content_hash`)                        │
-│  - Pre-filtrado Heurístico en memoria (Regex a coste cero de LLM)      │
-│  - Inferencia LLM estructurada (Groq Cloud LPU + Tenacity + Pydantic)   │
+│  - Pre-filtrado Heurístico (Regex en memoria a coste cero de LLM)      │
+│  - Inferencia LLM estructurada (Groq LPU API + Tenacity + Pydantic)    │
 └─────────────────┬───────────────────────────────────▲──────────────────┘
                   │                                   │
    POST /internal/ingest (Payload)    GET /internal/rules (Config)
@@ -31,134 +31,92 @@ El sistema se compone de cuatro componentes desacoplados que interactúan a trav
 ┌────────────────────────────────────────────────────────────────────────┐
 │                  CORE TRANSACCIONAL (Spring Boot 3.3+)                 │
 │  - Filtros de Autenticación (InternalServiceFilter & JwtFilter)        │
-│  - Validación estricta DTO / Bean Validation (JSR-380)                 │
+│  - Validación estricta DTO / Bean Validation                           │
 │  - Lógica transaccional ACID / Migraciones Flyway                      │
 │  - API REST protegida por RBAC (Admin, Analyst, Worker)                │
 └──────────────────┬──────────────────────────────────▲──────────────────┘
                    │                                  │
           JDBC Connection Pool                        │ REST API (JSON)
-          (HikariCP, TLS 1.3)                         │ Bearer JWT (HMAC-SHA512)
+          (HikariCP, TLS 1.3)                         │ Bearer JWT (HS512)
                    │                                  │
                    ▼                                  │
 ┌───────────────────────────────────┐    ┌───────────────────────────────┐
 │       POSTGRESQL 16 / 17          │    │    FRONTEND SPA (Angular 18+) │
-│ - Schemas relacionales normalizados│   │ - Dashboard de métricas       │
+│ - Schemas relacionales            │    │ - Dashboard de métricas       │
 │ - Índices GIN (Full-Text & JSONB) │    │ - Explorador con búsqueda GIN │
-│ - Regla de Aislamiento: Contenedor│    │ - Gestor de Reglas y Fuentes  │
-│   desacoplado sin autoarranque    │    │ - Proxy reverso con Nginx     │
+│ - Regla de Aislamiento: Solo      │    │ - Gestor de Reglas y Fuentes  │
+│   Spring Boot tiene acceso DB     │    │ - Nginx reverse-proxy         │
 └───────────────────────────────────┘    └───────────────────────────────┘
 ```
 
-| Módulo | Tecnologías Principales | Rol en la Plataforma |
-| :--- | :--- | :--- |
-| **Backend Core** | Java 21 LTS, Spring Boot 3.3+, Spring Security 6, Spring Data JPA, Flyway | Núcleo transaccional ACID, API Gateway interna, autenticación JWT HMAC-SHA512 y RBAC. |
-| **Worker NLP** | Python 3.12+, BeautifulSoup4, Pydantic v2, Tenacity, Groq Cloud API | Descarga segura, pre-filtrado regex en memoria, inferencia semántica con Groq LPU y despacho HTTP. |
-| **Frontend SPA** | Angular 18/19 Standalone, NgRx Signals, Tailwind CSS, Nginx | Interfaz reactiva para usuarios, visualización de métricas en tiempo real y explorador Full-Text. |
-| **Persistencia** | PostgreSQL 16 (Alpine), `pgcrypto`, índices GIN, TSVECTOR en español | Almacenamiento relacional, metadatos enriquecidos JSONB y motor de búsqueda de latencia &lt;100ms. |
+---
+
+## ⚙️ Explicación Detallada de Cada Apartado
+
+### 1. Worker de Ingesta & NLP (`worker-python`)
+- **Ciclo de Sondeo:** Consulta periódicamente (`GET /api/v1/internal/rules`) al backend utilizando una cabecera segura `X-Service-Token` para obtener las fuentes web (`sources`) y las palabras clave activas (`filter_rules`).
+- **Blindaje Anti-SSRF:** Antes de iniciar cualquier conexión de red externa, la función `validate_safe_url()` resuelve la IP del host y bloquea de inmediato accesos a redes privadas (`10.0.0.0/8`, `192.168.0.0/16`, `172.16.0.0/12`), loopback (`127.0.0.1`) o direcciones de metadatos cloud (`169.254.169.254`).
+- **Prevención Anti-DoS:** La descarga web se realiza en *streaming* con un corte duro de **5 MB** para evitar ataques por bombas de descompresión o archivos infinitos.
+- **Deduplicación SHA-256:** Calcula la firma criptográfica del contenido (`content_hash`). Si el documento ya fue procesado, se descarta antes de la inferencia.
+- **Pre-Filtrado Heurístico en Memoria:** Limpia el DOM con BeautifulSoup eliminando scripts, estilos y menús. Evalúa expresiones regulares contra las palabras clave activas; si no hay coincidencias diana, se descarta **a coste cero de tokens de LLM**.
+- **Inferencia Semántica con Groq LPU:** Invoca al modelo en Groq Cloud forzando formato JSON estricto (`response_format={"type": "json_object"}`). Utiliza **Tenacity** para realizar reintentos con retroceso exponencial (*exponential backoff*) ante límites de tasa HTTP 429.
+- **Validación Pydantic:** Valida que el JSON recibido contenga título, resumen ejecutivo, categoría, score de relevancia (0 a 100), keywords y metadatos antes de despachar el payload a Spring Boot.
+
+### 2. Core Transaccional y API (`backend-spring`)
+- **Arquitectura Stateless y Seguridad:** Basado en **Spring Boot 3.3.5 / Java 21 LTS** con Spring Security 6. Implementa:
+  - `InternalServiceFilter`: Valida el token del worker en **tiempo constante criptográfico** (`MessageDigest.isEqual`) mitigando ataques de temporización (*timing attacks*).
+  - `JwtAuthenticationFilter`: Protege las rutas web mediante tokens firmados con **HMAC-SHA512** (claves de 512 bits) y roles estandarizados (`ROLE_ADMIN` y `ROLE_ANALYST`).
+  - Cabeceras de protección HTTP: `Content-Security-Policy: default-src 'self'` y `X-Frame-Options: DENY` (anti-*Clickjacking*).
+- **Ingesta Atómica (`IngestService`):** Persiste de forma idempotente en PostgreSQL el contenido en bruto (`raw_items`) y el resultado estructurado (`processed_records`).
+- **Búsqueda Instantánea Full-Text (`RecordSearchService`):** Ejecuta consultas SQL nativas mediante `to_tsvector('spanish', ...)` y `plainto_tsquery('spanish', ...)` aprovechando el índice `GIN` para devolver resultados ordenados por relevancia lingüística en **menos de 100 ms**.
+- **Controlador Administrativo (`RuleController`):** Gestión dinámica de fuentes y directivas de pre-filtrado con protección de roles RBAC.
+
+### 3. Persistencia Relacional y Migraciones (`PostgreSQL 16`)
+- **Desacoplamiento y Aislamiento:** Corre como un contenedor aislado con perfil manual (`db-manual`, `restart: "no"`) en la red interna privada `backend-network`.
+- **Extensiones Criptográficas:** Utiliza `pgcrypto` para la generación de UUIDs seguros (`gen_random_uuid()`) y contraseñas con `crypt(..., gen_salt('bf', 12))`.
+- **Columna Generada STORED:** La tabla `processed_records` mantiene un vector `search_vector TSVECTOR` autogenerado y sincronizado al insertar cada registro.
+- **Migraciones Versionadas con Flyway:**
+  - `V1__Initial_Schema.sql`: Creación del esquema físico, claves foráneas e índices GIN.
+  - `V2__Initial_Seed_Data.sql`: Inicialización del usuario administrador por defecto, fuentes web y reglas heurísticas iniciales.
+
+### 4. Frontend SPA Empresarial (`frontend-angular`)
+- **Angular 18/19 Standalone:** Sin módulos (`NgModules`) heredados; usa componentes autónomos, directivas y pipes puros.
+- **Reactividad con Signals:** Manejo de estado con `signal()` y `computed()` en el servicio de autenticación y carga de registros, minimizando re-renderizados.
+- **Vistas Integradas:**
+  - **Login:** Autenticación reactiva contra Spring Boot con almacenamiento seguro del JWT.
+  - **Dashboard Ejecutivo:** Tarjetas KPI de volumen, latencia media de inferencia Groq, promedio de relevancia y distribución por categorías.
+  - **Explorador de Registros:** Búsqueda instantánea Full-Text con selector de categorías, tabla paginada y modal comparativo (texto original vs. resumen generado por IA).
+  - **Gestor de Fuentes y Reglas:** Panel de administración exclusivo para administradores para crear y eliminar orígenes y palabras clave.
+- **Nginx Reverse Proxy:** Servidor web de producción que gestiona el enrutamiento HTML5 y redirige las llamadas `/api/` hacia el contenedor de Spring Boot.
 
 ---
 
-## ⚙️ Explicación Detallada del Funcionamiento (Paso a Paso)
+## 🚀 Despliegue Rápido en Local
 
-### 1. Gestión Dinámica de Fuentes y Reglas (`RuleService`)
-- A través de la interfaz web o la API, los usuarios con rol `ROLE_ADMIN` configuran qué páginas web o feeds deben monitorizarse (`sources`) y qué palabras clave de interés deben rastrearse (`filter_rules`) con sus respectivas ponderaciones y categorías (`TECNOLOGIA`, `ECONOMIA`, `REGULATORIO`, `OPERACIONES`).
-- Esta configuración queda persistida en PostgreSQL y disponible para el worker.
-
-### 2. Sincronización Segura del Worker
-- El worker de Python ejecuta un bucle continuo de sondeo cada `POLL_INTERVAL_SECONDS` (por defecto 30 segundos).
-- Consulta al backend de Spring Boot mediante `GET /api/v1/internal/rules`. Esta llamada viaja protegida con la cabecera `X-Service-Token`, la cual es validada por Spring Security en **tiempo constante criptográfico** (`MessageDigest.isEqual`) para neutralizar ataques de temporización (*timing attacks*).
-
-### 3. Extracción Web y Blindaje de Seguridad en Ingesta
-- **Prevención SSRF (*Server-Side Request Forgery*):** Antes de descargar una URL, el worker resuelve el DNS y comprueba que la IP de destino no pertenezca a redes privadas (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), interfaces de loopback (`127.0.0.1`) o direcciones de metadatos Cloud (`169.254.169.254`). Si detecta una IP interna, aborta la petición.
-- **Prevención DoS / Decompression Bomb:** Las descargas se realizan en modo streaming con un corte forzado si el contenido excede **5 MB**.
-- **Deduplicación Criptográfica:** Se genera el hash SHA-256 (`content_hash`) de los bytes brutos. Si el documento ya fue procesado con anterioridad, se descarta inmediatamente sin consumir memoria ni recursos.
-- **Saneamiento DOM:** BeautifulSoup descompone y elimina etiquetas que no aportan valor semántico (`<script>`, `<style>`, `<noscript>`, `<nav>`, `<footer>`, `<svg>`).
-
-### 4. Filtrado Heurístico en Memoria (Coste Cero de IA)
-- El texto plano depurado se evalúa contra expresiones regulares compiladas que contienen las palabras clave activas sincronizadas de Spring Boot.
-- **Optimización de costes:** Si un documento descargado no contiene ninguna de las palabras clave diana, **se descarta en memoria** sin llamar a la API de inferencia. Esto asegura que solo el contenido relevante consuma tokens de LLM.
-
-### 5. Inferencia Semántica con Groq Cloud LPU
-- Si el documento supera el filtro heurístico, se envía al motor de inferencia de **Groq Cloud** con el modelo configurado (`qwen/qwen3.8-27b` u otros modelos de inferencia ultrarrápida LPU).
-- Se utiliza `temperature=0.1` y forzado de salida JSON estructurado (`response_format={"type": "json_object"}`).
-- **Resiliencia ante Límites de Tasa (HTTP 429):** La librería **Tenacity** reintenta la llamada automáticamente con retroceso exponencial (`wait_exponential`) si la API de Groq alcanza límites de cuota por minuto, garantizando que el worker nunca se caiga.
-- **Validación Tipada con Pydantic v2:** La respuesta JSON generada por la IA se parsea y valida contra modelos Pydantic (`AnalysisResult`), garantizando que campos como `relevanceScore`, `summary`, `category` y `metadataJson` cumplan los tipos antes de salir del worker.
-
-### 6. Ingesta Transaccional ACID en Spring Boot
-- El worker envía el payload estructurado mediante `POST /api/v1/internal/ingest` autenticado por `X-Service-Token`.
-- Spring Boot valida el cuerpo mediante Bean Validation (JSR-380).
-- Dentro de una transacción atómica (`@Transactional`):
-  1. Se registra o asocia la fuente (`Source`).
-  2. Se almacena el texto bruto con su firma única en `raw_items`.
-  3. Se persiste el análisis en `processed_records`.
-- PostgreSQL calcula automáticamente en tiempo de inserción la columna generada `search_vector`:
-  ```sql
-  to_tsvector('spanish', coalesce(title, '') || ' ' || coalesce(summary, ''))
-  ```
-  y actualiza de forma transparente el índice `GIN`, habilitando búsquedas instantáneas en lenguaje natural en español sin recurrir a motores externos como Elasticsearch.
-
-### 7. Explotación Analítica en la SPA (Angular 18/19)
-- **Autenticación JWT:** Inicio de sesión en `/api/v1/auth/login` con verificación de contraseñas mediante **BCrypt** (`cost=12`) y generación de tokens **HMAC-SHA512**.
-- **Gestión de Estado Reactiva con Signals:** La interfaz utiliza `signal()` y `computed()` para sincronizar datos en tiempo real.
-- **Vistas Disponibles:**
-  - **Dashboard Ejecutivo:** Tarjetas KPI de total de registros, distribución porcentual por categorías, latencia de inferencia Groq e índice medio de relevancia.
-  - **Explorador de Registros:** Tabla paginada reactiva conectada al índice nativo `GIN` con selector de categorías y visor modal comparativo.
-  - **Gestor de Fuentes y Reglas:** Panel de administración exclusivo para `ROLE_ADMIN` para dar de alta o baja orígenes web y palabras clave de pre-filtrado.
-
----
-
-## 🚀 Despliegue y Puesta en Marcha con Docker
-
-### Requisitos Previos
-- Docker Desktop instalado y en ejecución en Windows, Linux o macOS.
-- Una clave de API gratuita de Groq Cloud ([console.groq.com/keys](https://console.groq.com/keys)).
-
-### 1. Configurar Variables de Entorno
-Copia la plantilla de entorno:
+### 1. Variables de Entorno
+Copia el archivo de plantilla:
 ```bash
 cp .env.example .env
 ```
-Abre `.env` y añade tu clave de Groq:
+Edita `.env` e introduce tu clave gratuita de Groq Cloud:
 ```ini
-GROQ_API_KEY=gsk_tu_clave_real_de_groq_aqui
+GROQ_API_KEY=gsk_tu_clave_de_groq
 ```
 
-### 2. Iniciar la Base de Datos (Contenedor Aparte y Desacoplado)
-Por diseño de aislamiento y persistencia, PostgreSQL opera en un contenedor independiente bajo el perfil `db-manual` (no arranca solo). Inícialo cuando desees:
+### 2. Iniciar la Base de Datos (Contenedor Desacoplado)
+Por diseño de aislamiento, la base de datos corre de forma independiente bajo demanda:
 ```bash
 docker compose up -d postgres-db
 ```
 
 ### 3. Iniciar el Ecosistema Completo de Aplicaciones
 ```bash
-docker compose up -d --build
+docker compose up --build -d
 ```
 
-Esto compilará y arrancará en segundo plano:
-- `intel_postgres` (PostgreSQL 16 en puerto `5432`).
-- `intel_spring_core` (Spring Boot 3 en puerto interno `8080`).
-- `intel_worker_python` (Daemon de extracción e inferencia).
-- `intel_frontend_angular` (SPA Angular servida por Nginx en puerto `80`).
-
----
-
-## 🔑 Credenciales por Defecto
-
-Una vez desplegado el stack, abre tu navegador en **[http://localhost](http://localhost)**:
-
-- **Usuario:** `admin`
-- **Contraseña:** `AdminSecure2026!`
-- **Rol:** `ROLE_ADMIN`
-
-*(La contraseña se encuentra hasheada de fábrica en la base de datos con BCrypt mediante la función nativa `crypt()` de `pgcrypto`).*
-
----
-
-## 🔒 Buenas Prácticas de Ciberseguridad Aplicadas
-
-- **Aislamiento de Red:** PostgreSQL y el Core residen en `backend-network`, sin exponer puertos críticos al exterior en entornos productivos.
-- **Mitigación SSRF:** Validación rigurosa de direcciones IP antes de cualquier petición saliente en el Worker.
-- **Prevención DoS:** Límites estrictos de 5 MB por documento web en streaming y User-Agent rotativo.
-- **Protección contra Timing Attacks:** Comparación segura de tokens con `MessageDigest.isEqual`.
-- **Firma JWT Robusta:** Algoritmo HMAC-SHA512 con clave secreta de más de 512 bits de entropía.
-- **Contenedores no-root:** Los Dockerfiles ejecutan los procesos bajo usuarios sin privilegios del sistema (`appuser`).
+### 4. Acceso al Sistema
+- **Aplicación Web SPA:** Abre tu navegador en **[http://localhost](http://localhost)**
+- **Credenciales por defecto:**
+  - **Usuario:** `admin`
+  - **Contraseña:** `AdminSecure2026!`
+- **Endpoint de Salud Backend:** `http://localhost:8080/actuator/health`

@@ -1,12 +1,12 @@
-# Documentación técnica interna y memorias
-Memoria*
-*.pdf
-document_styled.html
-
 # Entorno y Secretos
 .env
 *.env
 !.env.example
+
+# Documentación Técnica Local y Memorias (Ignoradas en Git)
+*Memoria*
+*.pdf
+document_styled*
 
 # Compilación Java y Maven
 backend-spring/target/
