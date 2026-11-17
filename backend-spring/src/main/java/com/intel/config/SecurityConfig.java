@@ -45,7 +45,9 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth -> auth
                 // Rutas públicas de autenticación y monitorización
-                .requestMatchers("/api/v1/auth/**", "/actuator/health").permitAll()
+                .requestMatchers("/api/v1/auth/**").permitAll()
+                .requestMatchers("/actuator/**").permitAll()
+                .requestMatchers("/error").permitAll()
                 
                 // Ruta protegida exclusiva para el Worker de Python
                 .requestMatchers("/api/v1/internal/**").hasAuthority("ROLE_INTERNAL_WORKER")
@@ -59,6 +61,9 @@ public class SecurityConfig {
                     .hasAnyRole("ANALYST", "ADMIN")
                     
                 .anyRequest().authenticated()
+            )
+            .exceptionHandling(eh -> eh
+                .authenticationEntryPoint(new org.springframework.security.web.authentication.HttpStatusEntryPoint(org.springframework.http.HttpStatus.UNAUTHORIZED))
             )
             .addFilterBefore(internalServiceFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)

@@ -5,13 +5,12 @@
 -- Usuario: admin
 -- Email: admin@intel.com
 -- Contraseña en texto plano: AdminSecure2026!
--- Hash BCrypt (cost=12): $2a$12$tGg6XgK9EwL6wG3N2S8w6uR1ZkJhM0Qp4vL8xY7wZ1bC9dE8fG2hK
 INSERT INTO app_users (id, username, email, password_hash, role, is_enabled, created_at)
 VALUES (
     gen_random_uuid(),
     'admin',
     'admin@intel.com',
-    '$2a$12$Z16Kq0Gg8p0E9D5v7uA4.OPq8Bq0C0XW8r9Z8f0W1m0K8j9L0m1u2',
+    crypt('AdminSecure2026!', gen_salt('bf', 12)),
     'ROLE_ADMIN',
     true,
     CURRENT_TIMESTAMP
