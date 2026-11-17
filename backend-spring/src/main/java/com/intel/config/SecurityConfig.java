@@ -51,10 +51,13 @@ public class SecurityConfig {
                 
                 // Ruta protegida exclusiva para el Worker de Python
                 .requestMatchers("/api/v1/internal/**").hasAuthority("ROLE_INTERNAL_WORKER")
+
+                // Administración de Base de Datos EXCLUSIVA para ROLE_ADMIN
+                .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                 
-                // Gestión de reglas y fuentes restringida a administradores
-                .requestMatchers(HttpMethod.POST, "/api/v1/rules/**", "/api/v1/sources/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.DELETE, "/api/v1/rules/**", "/api/v1/sources/**").hasRole("ADMIN")
+                // Gestión de reglas y fuentes: tanto analistas como administradores pueden gestionar (con lógica multi-tenant)
+                .requestMatchers(HttpMethod.POST, "/api/v1/rules/**", "/api/v1/sources/**").hasAnyRole("ADMIN", "ANALYST")
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/rules/**", "/api/v1/sources/**").hasAnyRole("ADMIN", "ANALYST")
                 
                 // Visualización y dashboards para analistas y administradores autenticados
                 .requestMatchers("/api/v1/records/**", "/api/v1/metrics/**", "/api/v1/rules/**", "/api/v1/sources/**")

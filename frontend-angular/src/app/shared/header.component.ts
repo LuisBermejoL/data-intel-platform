@@ -39,6 +39,13 @@ import { AuthService } from '../core/auth.service';
              class="px-3 py-1.5 rounded-md text-xs sm:text-sm text-slate-300 hover:text-white hover:bg-slate-800/60 transition">
             Fuentes & Reglas
           </a>
+          @if (authService.isAdmin()) {
+            <a routerLink="/database" routerLinkActive="bg-amber-500/20 text-amber-300 font-medium border-amber-500/30"
+               class="px-3 py-1.5 rounded-md text-xs sm:text-sm text-amber-400 hover:text-amber-200 hover:bg-amber-500/10 border border-transparent transition flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+              Base de Datos
+            </a>
+          }
         </nav>
 
         <!-- Información de Usuario & Logout -->

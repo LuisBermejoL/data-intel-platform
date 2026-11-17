@@ -5,7 +5,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../core/auth.service';
 
 /**
- * Componente Standalone de inicio de sesión empresarial.
+ * Componente Standalone de autenticación empresarial y registro de nuevos usuarios.
  */
 @Component({
   selector: 'app-login',
@@ -26,34 +26,95 @@ import { AuthService } from '../core/auth.service';
       </div>
 
       <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div class="bg-slate-900 py-8 px-6 shadow-2xl rounded-xl sm:px-10 border border-slate-800">
+        <div class="bg-slate-900 py-8 px-6 shadow-2xl rounded-2xl sm:px-10 border border-slate-800">
           
-          <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="space-y-5">
-            <div>
-              <label for="username" class="block text-xs font-semibold text-slate-300">Usuario</label>
-              <input id="username" type="text" formControlName="username"
-                     class="mt-1 block w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition"
-                     placeholder="admin">
-            </div>
-
-            <div>
-              <label for="password" class="block text-xs font-semibold text-slate-300">Contraseña</label>
-              <input id="password" type="password" formControlName="password"
-                     class="mt-1 block w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition"
-                     placeholder="••••••••••••">
-            </div>
-
-            @if (errorMessage()) {
-              <div class="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-xs">
-                {{ errorMessage() }}
-              </div>
-            }
-
-            <button type="submit" [disabled]="loginForm.invalid || isLoading()"
-                    class="w-full flex justify-center py-2.5 px-4 rounded-lg shadow-sm text-sm font-semibold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-50 disabled:cursor-not-allowed transition">
-              {{ isLoading() ? 'Autenticando...' : 'Iniciar Sesión' }}
+          <!-- Pestañas de Login / Registro -->
+          <div class="flex rounded-lg bg-slate-950 p-1 mb-6 border border-slate-800">
+            <button type="button" (click)="activeTab.set('login')"
+                    class="flex-1 py-1.5 text-xs font-semibold rounded-md transition"
+                    [ngClass]="activeTab() === 'login' ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'">
+              Iniciar Sesión
             </button>
-          </form>
+            <button type="button" (click)="activeTab.set('register')"
+                    class="flex-1 py-1.5 text-xs font-semibold rounded-md transition"
+                    [ngClass]="activeTab() === 'register' ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'">
+              Crear Cuenta
+            </button>
+          </div>
+
+          <!-- Formulario de Login -->
+          @if (activeTab() === 'login') {
+            <form [formGroup]="loginForm" (ngSubmit)="onLoginSubmit()" class="space-y-4">
+              <div>
+                <label for="username" class="block text-xs font-semibold text-slate-300">Usuario</label>
+                <input id="username" type="text" formControlName="username"
+                       class="mt-1 block w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition"
+                       placeholder="admin o tu usuario">
+              </div>
+
+              <div>
+                <label for="password" class="block text-xs font-semibold text-slate-300">Contraseña</label>
+                <input id="password" type="password" formControlName="password"
+                       class="mt-1 block w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition"
+                       placeholder="••••••••••••">
+              </div>
+
+              @if (errorMessage()) {
+                <div class="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-xs">
+                  {{ errorMessage() }}
+                </div>
+              }
+
+              <button type="submit" [disabled]="loginForm.invalid || isLoading()"
+                      class="w-full flex justify-center py-2.5 px-4 rounded-lg shadow-sm text-sm font-semibold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-50 disabled:cursor-not-allowed transition">
+                {{ isLoading() ? 'Autenticando...' : 'Iniciar Sesión' }}
+              </button>
+            </form>
+          } @else {
+            <!-- Formulario de Registro Público -->
+            <form [formGroup]="registerForm" (ngSubmit)="onRegisterSubmit()" class="space-y-4">
+              <div>
+                <label for="reg-username" class="block text-xs font-semibold text-slate-300">Nombre de Usuario</label>
+                <input id="reg-username" type="text" formControlName="username"
+                       class="mt-1 block w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition"
+                       placeholder="ej. analista1">
+                @if (registerForm.get('username')?.touched && registerForm.get('username')?.invalid) {
+                  <span class="text-[11px] text-rose-400 mt-1 block">Mínimo 3 caracteres alfanuméricos</span>
+                }
+              </div>
+
+              <div>
+                <label for="reg-email" class="block text-xs font-semibold text-slate-300">Correo Electrónico</label>
+                <input id="reg-email" type="email" formControlName="email"
+                       class="mt-1 block w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition"
+                       placeholder="analista@empresa.com">
+                @if (registerForm.get('email')?.touched && registerForm.get('email')?.invalid) {
+                  <span class="text-[11px] text-rose-400 mt-1 block">Correo electrónico inválido</span>
+                }
+              </div>
+
+              <div>
+                <label for="reg-password" class="block text-xs font-semibold text-slate-300">Contraseña</label>
+                <input id="reg-password" type="password" formControlName="password"
+                       class="mt-1 block w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition"
+                       placeholder="Mínimo 8 caracteres">
+                @if (registerForm.get('password')?.touched && registerForm.get('password')?.invalid) {
+                  <span class="text-[11px] text-rose-400 mt-1 block">La contraseña debe tener al menos 8 caracteres</span>
+                }
+              </div>
+
+              @if (errorMessage()) {
+                <div class="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-xs">
+                  {{ errorMessage() }}
+                </div>
+              }
+
+              <button type="submit" [disabled]="registerForm.invalid || isLoading()"
+                      class="w-full flex justify-center py-2.5 px-4 rounded-lg shadow-sm text-sm font-semibold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-50 disabled:cursor-not-allowed transition">
+                {{ isLoading() ? 'Registrando cuenta...' : 'Crear Cuenta de Analista' }}
+              </button>
+            </form>
+          }
 
           <div class="mt-6 pt-5 border-t border-slate-800/80 text-center">
             <span class="text-[11px] text-slate-500">Credenciales por defecto: <code class="text-sky-400">admin</code> / <code class="text-sky-400">AdminSecure2026!</code></span>
@@ -69,6 +130,7 @@ export class LoginComponent implements OnInit {
   private authService = inject(AuthService);
   private router = inject(Router);
 
+  activeTab = signal<'login' | 'register'>('login');
   isLoading = signal(false);
   errorMessage = signal<string | null>(null);
 
@@ -77,13 +139,19 @@ export class LoginComponent implements OnInit {
     password: ['', [Validators.required]]
   });
 
+  registerForm = this.fb.group({
+    username: ['', [Validators.required, Validators.minLength(3)]],
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required, Validators.minLength(8)]]
+  });
+
   ngOnInit(): void {
     if (this.authService.isAuthenticated()) {
       this.router.navigate(['/dashboard']);
     }
   }
 
-  onSubmit(): void {
+  onLoginSubmit(): void {
     if (this.loginForm.invalid) return;
 
     this.isLoading.set(true);
@@ -98,6 +166,25 @@ export class LoginComponent implements OnInit {
       error: (err) => {
         this.isLoading.set(false);
         this.errorMessage.set(err.error?.message || 'Error de credenciales o servidor no alcanzable.');
+      }
+    });
+  }
+
+  onRegisterSubmit(): void {
+    if (this.registerForm.invalid) return;
+
+    this.isLoading.set(true);
+    this.errorMessage.set(null);
+
+    const { username, email, password } = this.registerForm.value;
+    this.authService.register({ username: username!, email: email!, password: password! }).subscribe({
+      next: () => {
+        this.isLoading.set(false);
+        this.router.navigate(['/dashboard']);
+      },
+      error: (err) => {
+        this.isLoading.set(false);
+        this.errorMessage.set(err.error?.message || 'Error en el registro del nuevo usuario.');
       }
     });
   }

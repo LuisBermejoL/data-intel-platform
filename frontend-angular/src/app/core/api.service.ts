@@ -1,11 +1,21 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { CategoryMetric, FilterRule, PageResponse, ProcessedRecord, Source } from './models';
+import { 
+  AdminCreateUserRequest, 
+  AdminUpdateUserRequest, 
+  CategoryMetric, 
+  DatabaseStats, 
+  FilterRule, 
+  ManagedUser, 
+  PageResponse, 
+  ProcessedRecord, 
+  Source 
+} from './models';
 
 /**
  * Servicio reactivo para consumo de endpoints de negocio en Spring Boot:
- * registros procesados, métricas agregadas del dashboard, fuentes y reglas.
+ * registros procesados, métricas agregadas del dashboard, fuentes, reglas y gestión de base de datos y usuarios.
  */
 @Injectable({
   providedIn: 'root'
@@ -64,5 +74,37 @@ export class ApiService {
 
   deleteSource(id: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/sources/${id}`);
+  }
+
+  // Panel Administrativo: Gestión de Usuarios de la BD (Solo ROLE_ADMIN)
+  getDatabaseUsers(): Observable<ManagedUser[]> {
+    return this.http.get<ManagedUser[]>(`${this.baseUrl}/admin/database/users`);
+  }
+
+  createDatabaseUser(user: AdminCreateUserRequest): Observable<ManagedUser> {
+    return this.http.post<ManagedUser>(`${this.baseUrl}/admin/database/users`, user);
+  }
+
+  updateDatabaseUser(id: string, user: AdminUpdateUserRequest): Observable<ManagedUser> {
+    return this.http.put<ManagedUser>(`${this.baseUrl}/admin/database/users/${id}`, user);
+  }
+
+  deleteDatabaseUser(id: string): Observable<{ status: string; message: string }> {
+    return this.http.delete<{ status: string; message: string }>(`${this.baseUrl}/admin/database/users/${id}`);
+  }
+
+  // Panel Administrativo de Base de Datos: Telemetría y Mantenimiento (Solo ROLE_ADMIN)
+  getDatabaseStats(): Observable<DatabaseStats> {
+    return this.http.get<DatabaseStats>(`${this.baseUrl}/admin/database/stats`);
+  }
+
+  runDatabaseVacuum(): Observable<{ status: string; message: string }> {
+    return this.http.post<{ status: string; message: string }>(`${this.baseUrl}/admin/database/maintenance/vacuum`, {});
+  }
+
+  cleanupOrphanRecords(keepRecent = 100): Observable<{ status: string; deletedCount: number; message: string }> {
+    return this.http.delete<{ status: string; deletedCount: number; message: string }>(
+      `${this.baseUrl}/admin/database/records/cleanup?keepRecent=${keepRecent}`
+    );
   }
 }

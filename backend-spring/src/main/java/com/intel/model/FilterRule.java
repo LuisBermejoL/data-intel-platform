@@ -36,6 +36,14 @@ public class FilterRule {
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
 
+    /**
+     * Propietario de la regla de filtrado.
+     * Si es NULL, es GLOBAL (creada por ADMIN).
+     * Si tiene UUID, es PRIVADA (creada por el usuario autenticado).
+     */
+    @Column(name = "user_id")
+    private UUID userId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
@@ -68,6 +76,9 @@ public class FilterRule {
 
     public Boolean getIsActive() { return isActive; }
     public void setIsActive(Boolean isActive) { this.isActive = isActive; }
+
+    public UUID getUserId() { return userId; }
+    public void setUserId(UUID userId) { this.userId = userId; }
 
     public OffsetDateTime getCreatedAt() { return createdAt; }
 }

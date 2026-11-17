@@ -37,7 +37,7 @@ public class InternalIngestController {
      */
     @GetMapping("/rules")
     public ResponseEntity<Map<String, Object>> getActiveRulesAndSources() {
-        var sources = sourceRepository.findAllByIsActiveTrue().stream()
+        var sources = sourceRepository.findAllByIsActiveTrueAndUserIdIsNull().stream()
                 .map(s -> Map.of(
                         "id", s.getId().toString(),
                         "name", s.getName(),
@@ -47,7 +47,7 @@ public class InternalIngestController {
                 ))
                 .toList();
 
-        var rules = filterRuleRepository.findAllByIsActiveTrue().stream()
+        var rules = filterRuleRepository.findAllByIsActiveTrueAndUserIdIsNull().stream()
                 .map(r -> Map.of(
                         "id", r.getId().toString(),
                         "keyword", r.getKeyword(),

@@ -11,6 +11,12 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface RegisterRequest {
+  username: string;
+  email: string;
+  password: string;
+}
+
 export interface AuthResponse {
   token: string;
   tokenType: string;
@@ -58,6 +64,7 @@ export interface FilterRule {
   category: string;
   weight: number;
   isActive: boolean;
+  userId?: string | null;
 }
 
 export interface Source {
@@ -67,5 +74,45 @@ export interface Source {
   sourceType: 'API' | 'RSS' | 'SCRAPING_HTML';
   pollFrequencyMinutes: number;
   isActive: boolean;
+  userId?: string | null;
   createdAt: string;
+}
+
+export interface DatabaseStats {
+  databaseSize: string;
+  activeConnections: number;
+  postgresVersion: string;
+  tables: Array<{
+    table_name: string;
+    live_tuples: number;
+    dead_tuples: number;
+    total_size: string;
+    data_size: string;
+    index_size: string;
+  }>;
+}
+
+export interface ManagedUser {
+  id: string;
+  username: string;
+  email: string;
+  role: 'ROLE_ADMIN' | 'ROLE_ANALYST';
+  isEnabled: boolean;
+  createdAt: string;
+}
+
+export interface AdminCreateUserRequest {
+  username: string;
+  email: string;
+  password: string;
+  role: 'ROLE_ADMIN' | 'ROLE_ANALYST';
+  isEnabled?: boolean;
+}
+
+export interface AdminUpdateUserRequest {
+  username: string;
+  email: string;
+  password?: string;
+  role: 'ROLE_ADMIN' | 'ROLE_ANALYST';
+  isEnabled?: boolean;
 }
