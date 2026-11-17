@@ -16,14 +16,21 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
 
+/**
+ * Configuración central de seguridad (Spring Security 6.3+).
+ * Establece arquitectura Stateless, filtros en cadena para token interno y JWT web,
+ * cabeceras de blindaje HTTP (CSP, anti-Clickjacking) y reglas estrictas de CORS.
+ */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
     private final InternalServiceFilter internalServiceFilter;
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    public SecurityConfig(InternalServiceFilter internalServiceFilter) {
+    public SecurityConfig(InternalServiceFilter internalServiceFilter, JwtAuthenticationFilter jwtAuthenticationFilter) {
         this.internalServiceFilter = internalServiceFilter;
+        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
     }
 
     @Bean
@@ -37,14 +44,24 @@ public class SecurityConfig {
                 .frameOptions(fo -> fo.deny())
             )
             .authorizeHttpRequests(auth -> auth
+                // Rutas públicas de autenticación y monitorización
                 .requestMatchers("/api/v1/auth/**", "/actuator/health").permitAll()
+                
+                // Ruta protegida exclusiva para el Worker de Python
                 .requestMatchers("/api/v1/internal/**").hasAuthority("ROLE_INTERNAL_WORKER")
-                .requestMatchers(HttpMethod.POST, "/api/v1/rules/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.DELETE, "/api/v1/rules/**").hasRole("ADMIN")
-                .requestMatchers("/api/v1/records/**", "/api/v1/metrics/**").authenticated()
+                
+                // Gestión de reglas y fuentes restringida a administradores
+                .requestMatchers(HttpMethod.POST, "/api/v1/rules/**", "/api/v1/sources/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/rules/**", "/api/v1/sources/**").hasRole("ADMIN")
+                
+                // Visualización y dashboards para analistas y administradores autenticados
+                .requestMatchers("/api/v1/records/**", "/api/v1/metrics/**", "/api/v1/rules/**", "/api/v1/sources/**")
+                    .hasAnyRole("ANALYST", "ADMIN")
+                    
                 .anyRequest().authenticated()
             )
             .addFilterBefore(internalServiceFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .build();
     }
 
@@ -66,3 +83,4 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder(12);
     }
 }
+
