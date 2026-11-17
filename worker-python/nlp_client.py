@@ -42,8 +42,11 @@ def analyze_content(clean_text: str) -> tuple[str, int, int]:
     client = get_groq_client()
     start_time = time.time()
     
+    # Modelo configurable por entorno (por defecto qwen/qwen3.8-27b activo en Groq LPU)
+    model_name = os.environ.get("GROQ_MODEL", "qwen/qwen3.8-27b")
+    
     response = client.chat.completions.create(
-        model="llama-3.3-70b-versatile",
+        model=model_name,
         messages=[
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": clean_text[:6000]}
