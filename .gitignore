@@ -1,0 +1,38 @@
+# Entorno y Secretos
+.env
+*.env
+!.env.example
+
+# Compilación Java y Maven
+backend-spring/target/
+backend-spring/.mvn/wrapper/maven-wrapper.jar
+*.class
+
+# Entornos virtuales y caché de Python
+worker-python/__pycache__/
+worker-python/*.pyc
+worker-python/.pytest_cache/
+worker-python/venv/
+worker-python/.env
+
+# Node y Angular
+frontend-angular/node_modules/
+frontend-angular/dist/
+frontend-angular/.angular/
+frontend-angular/npm-debug.log*
+
+# IDEs y Editores
+.idea/
+*.iml
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.DS_Store
+Thumbs.db
+
+# Volúmenes de Docker locales
+docker/data/
+postgres_data/

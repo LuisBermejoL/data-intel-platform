@@ -1,0 +1,79 @@
+services:
+  postgres-db:
+    image: postgres:16-alpine
+    container_name: intel_postgres
+    restart: "no"
+    profiles: ["db-manual"] # No arranca automáticamente con 'docker compose up'
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-intel_db}
+      POSTGRES_USER: ${POSTGRES_USER:-intel_admin}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - backend-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-intel_admin} -d ${POSTGRES_DB:-intel_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  spring-core:
+    build:
+      context: ./backend-spring
+      dockerfile: Dockerfile
+    container_name: intel_spring_core
+    restart: unless-stopped
+    # Desacoplado: asume que postgres-db se levanta de forma independiente o externa
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/${POSTGRES_DB:-intel_db}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-intel_admin}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      SERVICE_TOKEN_SECRET: ${SERVICE_TOKEN_SECRET}
+      JWT_SECRET: ${JWT_SECRET}
+    networks:
+      - backend-network
+      - frontend-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  worker-python:
+    build:
+      context: ./worker-python
+      dockerfile: Dockerfile
+    container_name: intel_worker_python
+    restart: unless-stopped
+    depends_on:
+      spring-core:
+        condition: service_healthy
+    environment:
+      SPRING_API_URL: http://spring-core:8080/api/v1/internal
+      SERVICE_TOKEN_SECRET: ${SERVICE_TOKEN_SECRET}
+      GROQ_API_KEY: ${GROQ_API_KEY}
+    networks:
+      - backend-network
+
+  frontend-angular:
+    build:
+      context: ./frontend-angular
+      dockerfile: Dockerfile
+    container_name: intel_frontend_angular
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - spring-core
+    networks:
+      - frontend-network
+
+networks:
+  backend-network:
+    internal: true
+  frontend-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
