@@ -1,4 +1,5 @@
 services:
+  # Base de datos persistente arrancada con el perfil manual.
   postgres-db:
     image: postgres:16-alpine
     container_name: intel_postgres
@@ -10,16 +11,19 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-intel_db}
       POSTGRES_USER: ${POSTGRES_USER:-intel_admin}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
+    # El volumen conserva las tablas aunque vuelva a crearse el contenedor.
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
       - backend-network
+    # pg_isready indica que el servidor acepta conexiones.
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-intel_admin} -d ${POSTGRES_DB:-intel_db}"]
       interval: 5s
       timeout: 5s
       retries: 5
 
+  # Solo el backend conecta la API pública que usa Nginx con PostgreSQL.
   spring-core:
     build:
       context: ./backend-spring
@@ -36,12 +40,14 @@ services:
     networks:
       - backend-network
       - frontend-network
+    # El estado de Actuator habilita el arranque del worker.
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 3
 
+  # Descarga fuentes externas, consulta Groq y envía el resultado al backend interno.
   worker-python:
     build:
       context: ./worker-python
@@ -59,6 +65,7 @@ services:
       - backend-network
       - frontend-network # Permite salida a Internet (Groq Cloud API y scraping externo)
 
+  # Nginx publica la SPA en el puerto 80 y reenvía /api al backend por nombre de servicio.
   frontend-angular:
     build:
       context: ./frontend-angular
@@ -73,6 +80,7 @@ services:
       - frontend-network
 
 networks:
+  # La red interna aloja la base. La red puente permite entrada web y salida del worker.
   backend-network:
     internal: true
   frontend-network:

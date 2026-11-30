@@ -120,7 +120,7 @@ import { ProcessedRecord } from '../core/models';
             </div>
 
             <div class="flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-slate-800">
-              <span>Fuente: <a [href]="rec.sourceUrl" target="_blank" class="text-sky-400 underline">{{ rec.sourceUrl }}</a></span>
+              <span>Fuente: <a [href]="rec.sourceUrl" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline">{{ rec.sourceUrl }}</a></span>
               <span>Tokens Groq: {{ rec.metadataJson.groqTokensUsed || 'N/A' }}</span>
             </div>
           </div>
@@ -144,6 +144,7 @@ export class RecordsComponent implements OnInit {
     this.loadRecords();
   }
 
+  // Esta pantalla solicita la primera página de 20 registros y conserva los filtros del formulario.
   loadRecords(): void {
     this.isLoading.set(true);
     this.apiService.getRecords(0, 20, this.searchQuery, this.selectedCategory).subscribe({
@@ -155,18 +156,22 @@ export class RecordsComponent implements OnInit {
     });
   }
 
+  // La búsqueda con botón aplica el texto introducido usando los filtros actuales.
   onSearch(): void {
     this.loadRecords();
   }
 
+  // Cambiar de categoría consulta de nuevo con el texto que ya está en el formulario.
   onFilterChange(): void {
     this.loadRecords();
   }
 
+  // El título, el resumen y los metadatos ya vienen en el listado, así que abrir el modal no requiere otra petición.
   openDetail(r: ProcessedRecord): void {
     this.activeModalRecord.set(r);
   }
 
+  // La plantilla retira el modal al eliminar el registro seleccionado.
   closeDetail(): void {
     this.activeModalRecord.set(null);
   }

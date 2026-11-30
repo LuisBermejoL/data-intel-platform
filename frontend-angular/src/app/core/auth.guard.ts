@@ -13,6 +13,12 @@ export const authGuard: CanActivateFn = () => {
     return true;
   }
 
-  router.navigate(['/login']);
-  return false;
+  // Distingue una sesión guardada que ha caducado de la primera visita sin sesión.
+  // Devolver un UrlTree permite que el router resuelva el destino como parte de la navegación.
+  if (authService.currentUser()) {
+    authService.logout();
+    return router.createUrlTree(['/login'], { queryParams: { reason: 'session' } });
+  }
+
+  return router.createUrlTree(['/login']);
 };

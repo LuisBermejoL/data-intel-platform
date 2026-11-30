@@ -37,6 +37,8 @@ public class InternalIngestController {
      */
     @GetMapping("/rules")
     public ResponseEntity<Map<String, Object>> getActiveRulesAndSources() {
+        // El worker recibe una proyección de configuración global activa. Las privadas quedan
+        // disponibles en la interfaz del propietario pero fuera del ciclo compartido.
         var sources = sourceRepository.findAllByIsActiveTrueAndUserIdIsNull().stream()
                 .map(s -> Map.of(
                         "id", s.getId().toString(),
@@ -70,6 +72,7 @@ public class InternalIngestController {
     public ResponseEntity<Map<String, Object>> ingestProcessedRecord(@Valid @RequestBody IngestRecordDTO dto) {
         ProcessedRecord record = ingestService.ingestRecord(dto);
 
+        // Un hash repetido confirma que ya existe con HTTP 200. Una inserción nueva usa HTTP 201.
         if (record == null) {
             return ResponseEntity.status(HttpStatus.OK).body(Map.of(
                     "status", "IGNORED",

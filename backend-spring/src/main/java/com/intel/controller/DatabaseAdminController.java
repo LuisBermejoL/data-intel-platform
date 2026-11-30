@@ -35,6 +35,7 @@ public class DatabaseAdminController {
         this.userManagementService = userManagementService;
     }
 
+    // El UUID del JWT permite que el servicio distinga la cuenta activa al borrar usuarios.
     private UUID extractUserId(Authentication auth) {
         if (auth != null && auth.getCredentials() instanceof String cred && !cred.isBlank()) {
             try {
@@ -48,6 +49,7 @@ public class DatabaseAdminController {
     // GESTIÓN DE USUARIOS DE LA BASE DE DATOS
     // ==========================================
 
+    // Los endpoints de usuarios validan el formulario y delegan unicidad, hash y permisos de borrado.
     @GetMapping("/users")
     public ResponseEntity<List<UserResponseDTO>> getAllUsers() {
         return ResponseEntity.ok(userManagementService.getAllUsers());
@@ -91,6 +93,8 @@ public class DatabaseAdminController {
                 "SELECT pg_size_pretty(pg_database_size(current_database()))", String.class);
         stats.put("databaseSize", dbSize);
 
+        // Las cifras de filas de pg_stat_user_tables son estimaciones del motor.
+        // PostgreSQL formatea los tamaños con unidades para que la interfaz pueda mostrarlos.
         // Desglose por tabla: filas, tamaño de tabla e índices
         List<Map<String, Object>> tables = jdbcTemplate.queryForList("""
             SELECT 
@@ -105,6 +109,7 @@ public class DatabaseAdminController {
         """);
         stats.put("tables", tables);
 
+        // Cuenta las conexiones de esta base, incluidas las sesiones que estén inactivas.
         // Conexiones activas a PostgreSQL
         Integer activeConnections = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database()", Integer.class);
@@ -122,6 +127,7 @@ public class DatabaseAdminController {
      */
     @PostMapping("/maintenance/vacuum")
     public ResponseEntity<Map<String, String>> triggerVacuumAnalyze() {
+        // Ejecuta VACUUM fuera de una transacción explícita y refresca estadísticas del planificador.
         jdbcTemplate.execute("VACUUM ANALYZE processed_records");
         jdbcTemplate.execute("VACUUM ANALYZE raw_items");
         jdbcTemplate.execute("VACUUM ANALYZE sources");
@@ -139,10 +145,11 @@ public class DatabaseAdminController {
      */
     @DeleteMapping("/records/cleanup")
     public ResponseEntity<Map<String, Object>> cleanupOldRawItems(@RequestParam(defaultValue = "100") int keepRecent) {
+        // Conserva las últimas N muestras y cualquiera que ya tenga un análisis asociado.
         int deleted = jdbcTemplate.update("""
             DELETE FROM raw_items 
             WHERE id NOT IN (
-                SELECT id FROM raw_items ORDER BY fetched_at DESC LIMIT ?
+                SELECT id FROM raw_items ORDER BY retrieved_at DESC LIMIT ?
             ) AND id NOT IN (
                 SELECT raw_item_id FROM processed_records WHERE raw_item_id IS NOT NULL
             )

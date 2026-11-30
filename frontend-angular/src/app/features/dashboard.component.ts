@@ -53,6 +53,7 @@ import { CategoryMetric } from '../core/models';
         </div>
 
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-sm">
+          <!-- Esta tarjeta usa una cifra fija. El agregado de PostgreSQL no devuelve latencia. -->
           <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Latencia Media Groq LPU</span>
           <div class="mt-2 flex items-baseline gap-2">
             <span class="text-3xl font-black text-emerald-400">~220</span>
@@ -99,6 +100,8 @@ export class DashboardComponent implements OnInit {
   totalRecords = signal(0);
   averageRelevance = signal(0);
 
+  // El total suma documentos y la relevancia es una media de las medias por categoría.
+  // Cada categoría tiene el mismo peso, con independencia de su número de documentos.
   ngOnInit(): void {
     this.apiService.getDashboardMetrics().subscribe({
       next: (data) => {

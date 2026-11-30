@@ -30,11 +30,13 @@ public class Source {
 
     @NotBlank
     @Column(name = "source_type", nullable = false, length = 30)
+    // Tipo declarado de fuente. En el ciclo actual se descarga y extrae HTML.
     private String sourceType; // API, RSS, SCRAPING_HTML
 
     @NotNull
     @Min(5)
     @Column(name = "poll_frequency_minutes", nullable = false)
+    // Intervalo almacenado con la fuente. El worker actualmente realiza el sondeo por lote.
     private Integer pollFrequencyMinutes = 30;
 
     @Column(name = "is_active", nullable = false)
@@ -54,6 +56,7 @@ public class Source {
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
+    // Inicializa las fechas de creación y actualización para el listado de fuentes.
     @PrePersist
     protected void onCreate() {
         OffsetDateTime now = OffsetDateTime.now();
@@ -76,6 +79,7 @@ public class Source {
         this.isActive = true;
     }
 
+    // Accesores de configuración y pertenencia. La autorización se resuelve en RuleService.
     // Getters y Setters
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }

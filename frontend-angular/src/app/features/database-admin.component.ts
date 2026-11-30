@@ -162,7 +162,11 @@ import { DatabaseStats, ManagedUser } from '../core/models';
                     } @empty {
                       <tr>
                         <td colspan="6" class="px-6 py-8 text-center text-slate-500">
-                          Cargando usuarios de la base de datos...
+                          @switch (usersState()) {
+                            @case ('loading') { Cargando usuarios de la base de datos… }
+                            @case ('error') { No se pudieron cargar los usuarios. }
+                            @default { No hay usuarios registrados. }
+                          }
                         </td>
                       </tr>
                     }
@@ -361,6 +365,8 @@ export class DatabaseAdminComponent implements OnInit {
 
   activeSection = signal<'users' | 'database'>('users');
   users = signal<ManagedUser[]>([]);
+  // Una lista vacía puede ser una respuesta válida o un error. La tabla distingue esos estados de la espera.
+  usersState = signal<'loading' | 'ready' | 'error'>('loading');
   stats = signal<DatabaseStats | null>(null);
 
   isLoading = signal<boolean>(false);
@@ -383,21 +389,29 @@ export class DatabaseAdminComponent implements OnInit {
     isEnabled: true
   };
 
+  // La lista de usuarios y la telemetría se piden en paralelo porque ambas consultas son independientes.
   ngOnInit(): void {
     this.loadUsers();
     this.loadStats();
   }
 
+  // La lista se sustituye cuando llega la respuesta. Un fallo conserva la información que ya estaba visible.
   loadUsers(): void {
+    this.usersState.set('loading');
     this.api.getDatabaseUsers().subscribe({
-      next: (list) => this.users.set(list),
+      next: (list) => {
+        this.users.set(list);
+        this.usersState.set('ready');
+      },
       error: (err) => {
+        this.usersState.set('error');
         this.feedbackSuccess.set(false);
         this.feedbackMessage.set('Error cargando usuarios: ' + (err.error?.message || err.message));
       }
     });
   }
 
+  // La carga de estadísticas tiene su propio indicador y actualiza el panel de mantenimiento.
   loadStats(): void {
     this.isLoading.set(true);
     this.api.getDatabaseStats().subscribe({
@@ -413,6 +427,7 @@ export class DatabaseAdminComponent implements OnInit {
     });
   }
 
+  // La creación empieza con un formulario limpio y el rol de analista seleccionado.
   openCreateModal(): void {
     this.isEditing.set(false);
     this.editingUserId = null;
@@ -426,6 +441,7 @@ export class DatabaseAdminComponent implements OnInit {
     this.showUserModal.set(true);
   }
 
+  // Se copian los datos editables. La contraseña se deja vacía y se conserva si no hay una nueva.
   openEditModal(user: ManagedUser): void {
     this.isEditing.set(true);
     this.editingUserId = user.id;
@@ -439,10 +455,12 @@ export class DatabaseAdminComponent implements OnInit {
     this.showUserModal.set(true);
   }
 
+  // El cierre retira el formulario. Abrirlo de nuevo inicializa los datos según la operación.
   closeUserModal(): void {
     this.showUserModal.set(false);
   }
 
+  // El mismo formulario decide entre alta y actualización según editingUserId y el modo del modal.
   saveUser(): void {
     if (!this.userForm.username || !this.userForm.email) return;
 
@@ -499,6 +517,7 @@ export class DatabaseAdminComponent implements OnInit {
     }
   }
 
+  // El borrado requiere confirmación en el navegador y las protecciones equivalentes del servidor.
   deleteUser(user: ManagedUser): void {
     if (!confirm(`¿Estás seguro de eliminar al usuario '${user.username}' de la base de datos?`)) {
       return;
@@ -517,6 +536,7 @@ export class DatabaseAdminComponent implements OnInit {
     });
   }
 
+  // El servidor ejecuta VACUUM ANALYZE. Después se consultan otra vez tamaños y contadores.
   runVacuum(): void {
     this.isExecutingMaintenance.set(true);
     this.feedbackMessage.set('Ejecutando VACUUM ANALYZE en PostgreSQL...');
@@ -537,6 +557,7 @@ export class DatabaseAdminComponent implements OnInit {
     });
   }
 
+  // La limpieza conserva las filas recientes y el contenido asociado a un documento procesado.
   cleanupOrphans(): void {
     if (!confirm('¿Deseas purgar descargas brutas no vinculadas para optimizar espacio?')) {
       return;

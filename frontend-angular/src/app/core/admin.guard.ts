@@ -10,6 +10,7 @@ export const adminGuard: CanActivateFn = () => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
+  // El menú y esta guarda ayudan a navegar. Spring vuelve a comprobar el rol en cada petición administrativa.
   if (authService.isAuthenticated() && authService.isAdmin()) {
     return true;
   }

@@ -25,11 +25,13 @@ public class AuthController {
         this.authService = authService;
     }
 
+    // Recibe las credenciales del formulario validadas y devuelve la identidad junto al JWT.
     @PostMapping("/login")
     public ResponseEntity<AuthResponseDTO> login(@Valid @RequestBody LoginRequestDTO loginRequest) {
         return ResponseEntity.ok(authService.authenticate(loginRequest));
     }
 
+    // El registro público delega la asignación del rol de analista al servicio.
     @PostMapping("/register")
     public ResponseEntity<AuthResponseDTO> register(@Valid @RequestBody RegisterRequestDTO registerRequest) {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(registerRequest));

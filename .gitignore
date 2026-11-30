@@ -1,7 +1,9 @@
+# Se excluyen credenciales locales y archivos reproducibles de compilación, caché y ejecución.
 # Entorno y Secretos
 .env
 *.env
 !.env.example
+ADMIN_CREDENTIALS.local.txt
 
 # Documentación Técnica Local y Memorias (Ignoradas en Git)
 *Memoria*

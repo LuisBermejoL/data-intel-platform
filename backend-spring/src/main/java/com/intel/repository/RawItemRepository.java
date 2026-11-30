@@ -15,5 +15,6 @@ public interface RawItemRepository extends JpaRepository<RawItem, UUID> {
     
     Optional<RawItem> findByContentHash(String contentHash);
     
+    // La ingesta comprueba existencia sin cargar el contenido completo de la muestra.
     boolean existsByContentHash(String contentHash);
 }

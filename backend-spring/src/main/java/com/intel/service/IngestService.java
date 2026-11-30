@@ -37,12 +37,15 @@ public class IngestService {
 
     @Transactional
     public ProcessedRecord ingestRecord(IngestRecordDTO dto) {
+        // El hash identifica los bytes de la respuesta original, incluso entre ciclos o fuentes.
+        // La restricción UNIQUE de PostgreSQL respalda esta comprobación previa.
         // 1. Comprobación idempotente de deduplicación
         if (rawItemRepository.existsByContentHash(dto.contentHash())) {
             log.info("Descarte por duplicado hash existente: {}", dto.contentHash());
             return null;
         }
 
+        // La URL vincula el análisis a su fuente; si falta, se registra con valores por defecto.
         // 2. Obtención o registro dinámico de la fuente
         Source source = sourceRepository.findByUrlOrigin(dto.sourceUrl())
                 .orElseGet(() -> {
@@ -50,10 +53,12 @@ public class IngestService {
                     return sourceRepository.save(newSource);
                 });
 
+        // Se guarda por separado la muestra original que envía el worker para conservar el contexto.
         // 3. Persistencia del contenido en bruto
         RawItem rawItem = new RawItem(source, dto.rawContent(), dto.contentHash());
         rawItem = rawItemRepository.save(rawItem);
 
+        // El resultado estructurado referencia esa muestra. Ambas escrituras comparten transacción.
         // 4. Persistencia estructurada del registro analizado por IA
         var analysis = dto.analysis();
         ProcessedRecord record = new ProcessedRecord(

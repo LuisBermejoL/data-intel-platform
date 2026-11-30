@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Size;
  * DTO para la solicitud de registro público de un nuevo usuario en la plataforma.
  * Incluye validaciones estrictas de seguridad (longitud y complejidad de credenciales).
  */
+// Captura credenciales del formulario de alta. El rol de analista lo fija el servicio.
 public record RegisterRequestDTO(
         @NotBlank(message = "El nombre de usuario es obligatorio")
         @Size(min = 3, max = 50, message = "El usuario debe tener entre 3 y 50 caracteres")

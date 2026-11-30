@@ -21,6 +21,7 @@ public interface FilterRuleRepository extends JpaRepository<FilterRule, UUID> {
      */
     List<FilterRule> findAllByIsActiveTrueAndUserIdIsNull();
     
+    // Consulta derivada para seleccionar reglas por su categoría declarada.
     List<FilterRule> findByCategory(String category);
 
     /**
@@ -29,5 +30,6 @@ public interface FilterRuleRepository extends JpaRepository<FilterRule, UUID> {
     @Query("SELECT r FROM FilterRule r WHERE r.userId IS NULL OR r.userId = :userId ORDER BY r.createdAt DESC")
     List<FilterRule> findGlobalAndUserRules(@Param("userId") UUID userId);
 
+    // Listado administrativo global ordenado por fecha de creación descendente.
     List<FilterRule> findAllByOrderByCreatedAtDesc();
 }

@@ -5,6 +5,7 @@ COPY pom.xml .
 # Descarga de dependencias en capa cacheada
 RUN mvn dependency:go-offline -B
 COPY src ./src
+# Empaqueta el JAR ejecutable que la etapa final copiará al entorno Java de ejecución.
 RUN mvn clean package -DskipTests
 
 # Fase 2: Runtime ligero y seguro con usuario no-root

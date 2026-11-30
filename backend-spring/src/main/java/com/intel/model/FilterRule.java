@@ -61,6 +61,8 @@ public class FilterRule {
         this.isActive = true;
     }
 
+    // Accesores de la regla. El worker aplica la palabra clave en el prefiltro
+    // y conserva categoría y peso en la configuración que recibe.
     // Getters y Setters
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }

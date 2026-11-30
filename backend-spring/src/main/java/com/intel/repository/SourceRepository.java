@@ -17,6 +17,7 @@ import java.util.UUID;
 @Repository
 public interface SourceRepository extends JpaRepository<Source, UUID> {
     
+    // Resuelve la fuente persistida por la URL recibida durante la ingesta.
     Optional<Source> findByUrlOrigin(String urlOrigin);
     
     /**

@@ -21,12 +21,14 @@ import {
   providedIn: 'root'
 })
 export class ApiService {
+  // Nginx reenvía estas rutas relativas a Spring Boot, por lo que el navegador conserva el mismo origen.
   private readonly baseUrl = '/api/v1';
 
   constructor(private http: HttpClient) {}
 
   // Registros procesados (con búsqueda instantánea Full-Text)
   getRecords(page = 0, size = 15, search = '', category = ''): Observable<PageResponse<ProcessedRecord>> {
+    // Los filtros vacíos se omiten. El backend elige entre listado, categoría y búsqueda de texto completo.
     let params = new HttpParams()
       .set('page', page.toString())
       .set('size', size.toString());
@@ -41,6 +43,7 @@ export class ApiService {
     return this.http.get<PageResponse<ProcessedRecord>>(`${this.baseUrl}/records`, { params });
   }
 
+  // Consulta individual por UUID. El listado ya incluye el resumen que usa el modal actual.
   getRecordById(id: string): Observable<ProcessedRecord> {
     return this.http.get<ProcessedRecord>(`${this.baseUrl}/records/${id}`);
   }
@@ -55,6 +58,7 @@ export class ApiService {
     return this.http.get<FilterRule[]>(`${this.baseUrl}/rules`);
   }
 
+  // Spring asigna al propietario según el rol de la sesión y aplica los valores por defecto del modelo.
   createRule(rule: Partial<FilterRule>): Observable<FilterRule> {
     return this.http.post<FilterRule>(`${this.baseUrl}/rules`, rule);
   }
@@ -68,6 +72,7 @@ export class ApiService {
     return this.http.get<Source[]>(`${this.baseUrl}/sources`);
   }
 
+  // El alta guarda metadatos de la URL. La descarga se hace más tarde en el worker.
   createSource(source: Partial<Source>): Observable<Source> {
     return this.http.post<Source>(`${this.baseUrl}/sources`, source);
   }
@@ -102,6 +107,7 @@ export class ApiService {
     return this.http.post<{ status: string; message: string }>(`${this.baseUrl}/admin/database/maintenance/vacuum`, {});
   }
 
+  // El backend conserva el número indicado de filas recientes y las que tienen un análisis asociado.
   cleanupOrphanRecords(keepRecent = 100): Observable<{ status: string; deletedCount: number; message: string }> {
     return this.http.delete<{ status: string; deletedCount: number; message: string }>(
       `${this.baseUrl}/admin/database/records/cleanup?keepRecent=${keepRecent}`

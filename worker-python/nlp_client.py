@@ -3,6 +3,7 @@ import time
 from groq import Groq
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
 
+# Instrucciones fijas sobre formato y categorías. El texto descargado se envía por separado.
 SYSTEM_PROMPT = """Eres un extractor analítico de datos de inteligencia operativa.
 Analiza el texto suministrado y genera OBLIGATORIAMENTE un único objeto JSON válido sin formato markdown ni texto introductorio, cumpliendo con este esquema:
 {
@@ -17,6 +18,7 @@ Analiza el texto suministrado y genera OBLIGATORIAMENTE un único objeto JSON v�
   }
 }"""
 
+# La primera inferencia inicializa el cliente y las siguientes reutilizan la conexión.
 _client = None
 
 def get_groq_client() -> Groq:
@@ -28,6 +30,7 @@ def get_groq_client() -> Groq:
         _client = Groq(api_key=api_key)
     return _client
 
+# Se reintenta cualquier Exception hasta cinco intentos, con espera exponencial de 2 a 30 segundos.
 @retry(
     stop=stop_after_attempt(5),
     wait=wait_exponential(multiplier=1.5, min=2, max=30),
@@ -45,6 +48,7 @@ def analyze_content(clean_text: str) -> tuple[str, int, int]:
     # Modelo configurable por entorno (por defecto qwen/qwen3.8-27b activo en Groq LPU)
     model_name = os.environ.get("GROQ_MODEL", "qwen/qwen3.8-27b")
     
+    # Se solicita un objeto JSON. Los campos concretos se validan con Pydantic al recibirlo.
     response = client.chat.completions.create(
         model=model_name,
         messages=[
@@ -55,6 +59,7 @@ def analyze_content(clean_text: str) -> tuple[str, int, int]:
         temperature=0.1
     )
     
+    # La latencia describe la petición que devolvió la respuesta, sin las esperas entre reintentos.
     latency_ms = int((time.time() - start_time) * 1000)
     raw_json = response.choices[0].message.content
     tokens_used = response.usage.total_tokens if hasattr(response, 'usage') and response.usage else 0

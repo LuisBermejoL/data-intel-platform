@@ -30,6 +30,7 @@ public class RuleService {
         this.sourceRepository = sourceRepository;
     }
 
+    // El administrador puede ver todas las reglas. El analista ve las globales y las propias.
     // Reglas de filtrado
     @Transactional(readOnly = true)
     public List<FilterRule> getRulesForUser(UUID userId, boolean isAdmin) {
@@ -54,6 +55,7 @@ public class RuleService {
 
     @Transactional
     public boolean deleteRule(UUID id, UUID userId, boolean isAdmin) {
+        // El borrado aplica permisos distintos a los de visibilidad y devuelve false si falta el UUID.
         return ruleRepository.findById(id).map(rule -> {
             // Un admin puede borrar cualquier regla; un analista solo la suya propia
             if (!isAdmin && (rule.getUserId() == null || !rule.getUserId().equals(userId))) {
@@ -64,6 +66,7 @@ public class RuleService {
         }).orElse(false);
     }
 
+    // Las fuentes siguen las mismas reglas de visibilidad. Solo las globales activas llegan al worker.
     // Fuentes de extracción
     @Transactional(readOnly = true)
     public List<Source> getSourcesForUser(UUID userId, boolean isAdmin) {
@@ -75,6 +78,7 @@ public class RuleService {
 
     @Transactional
     public Source createSource(CreateSourceDTO dto, UUID userId, boolean isAdmin) {
+        // La URL identifica la fuente de forma única. Se guarda el tipo y el intervalo configurados.
         Source source = new Source(dto.name().trim(), dto.urlOrigin().trim(), dto.sourceType(), dto.pollFrequencyMinutes());
         // Si no es admin, es una fuente privada
         if (!isAdmin) {
@@ -87,6 +91,7 @@ public class RuleService {
 
     @Transactional
     public boolean deleteSource(UUID id, UUID userId, boolean isAdmin) {
+        // La autorización se comprueba sobre el propietario persistido de la fuente.
         return sourceRepository.findById(id).map(source -> {
             // Un admin puede borrar cualquier fuente; un analista solo la suya propia
             if (!isAdmin && (source.getUserId() == null || !source.getUserId().equals(userId))) {

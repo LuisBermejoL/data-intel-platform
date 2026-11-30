@@ -19,6 +19,7 @@ public class RawItem {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    // Una misma fuente puede dar lugar a múltiples muestras de contenido.
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "source_id", nullable = false)
     private Source source;
@@ -28,6 +29,7 @@ public class RawItem {
     private String rawContent;
 
     @NotBlank
+    // El SHA-256 hexadecimal identifica el cuerpo descargado y se conserva junto a la muestra.
     @Size(min = 64, max = 64)
     @Column(name = "content_hash", nullable = false, unique = true, length = 64)
     private String contentHash;
@@ -35,6 +37,7 @@ public class RawItem {
     @Column(name = "retrieved_at", nullable = false, updatable = false)
     private OffsetDateTime retrievedAt;
 
+    // Registra la hora de inserción para ordenar y limpiar las muestras antiguas.
     @PrePersist
     protected void onCreate() {
         this.retrievedAt = OffsetDateTime.now();
@@ -48,6 +51,7 @@ public class RawItem {
         this.contentHash = contentHash;
     }
 
+    // Accesores de la entidad. La deduplicación se decide en la ingesta y en el índice único.
     // Getters y Setters
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }

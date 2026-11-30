@@ -30,6 +30,7 @@ public class RecordsController {
     /**
      * Búsqueda paginada con ordenación predeterminada por fecha de procesamiento descendente.
      */
+    // Devuelve una página de resultados. El índice de página empieza en cero.
     @GetMapping("/records")
     public ResponseEntity<Page<RecordResponseDTO>> getRecords(
             @RequestParam(required = false) String search,
@@ -42,6 +43,7 @@ public class RecordsController {
     /**
      * Detalle específico de un registro para el modal comparativo de Angular.
      */
+    // El identificador corresponde al análisis ya procesado.
     @GetMapping("/records/{id}")
     public ResponseEntity<RecordResponseDTO> getRecordById(@PathVariable UUID id) {
         return searchService.findById(id)
@@ -52,6 +54,7 @@ public class RecordsController {
     /**
      * Endpoint de agregación para el Dashboard Ejecutivo (distribución por categorías y medias).
      */
+    // Entrega los totales y la relevancia media por categoría para los gráficos.
     @GetMapping("/metrics/dashboard")
     public ResponseEntity<List<Map<String, Object>>> getDashboardMetrics() {
         return ResponseEntity.ok(searchService.getMetrics());

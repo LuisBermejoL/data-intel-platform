@@ -18,6 +18,7 @@ import java.util.UUID;
 @Repository
 public interface ProcessedRecordRepository extends JpaRepository<ProcessedRecord, UUID> {
 
+    // Spring Data genera la consulta exacta por categoría y aplica la paginación.
     Page<ProcessedRecord> findByCategory(String category, Pageable pageable);
 
     /**

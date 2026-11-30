@@ -29,6 +29,7 @@ public class UserManagementService {
 
     @Transactional(readOnly = true)
     public List<UserResponseDTO> getAllUsers() {
+        // La conversión a DTO limita cada respuesta a los datos de perfil y estado.
         return userRepository.findAll().stream()
                 .map(this::mapToDTO)
                 .toList();
@@ -43,6 +44,7 @@ public class UserManagementService {
 
     @Transactional
     public UserResponseDTO createUser(AdminCreateUserDTO dto) {
+        // Comprueba duplicados sobre los valores que se van a persistir. El rol lo elige el administrador.
         if (userRepository.existsByUsername(dto.username().trim())) {
             throw new IllegalArgumentException("El nombre de usuario '" + dto.username() + "' ya existe.");
         }
@@ -88,6 +90,7 @@ public class UserManagementService {
             user.setIsEnabled(dto.isEnabled());
         }
 
+        // Una contraseña omitida o en blanco conserva el hash previo.
         // Actualizar contraseña si se proporcionó una nueva
         if (dto.password() != null && !dto.password().isBlank()) {
             if (dto.password().trim().length() < 8) {
@@ -117,6 +120,7 @@ public class UserManagementService {
         userRepository.delete(user);
     }
 
+    // Las respuestas administrativas usan un contrato separado que mantiene el hash en la entidad.
     private UserResponseDTO mapToDTO(User u) {
         return new UserResponseDTO(
                 u.getId(),

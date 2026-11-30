@@ -1,0 +1,211 @@
+<app-header />
+<main class="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+  <h1 class="text-3xl sm:text-4xl font-bold tracking-tight">Encuentra hotel para tu viaje</h1>
+  <p class="mt-3 text-slate-300">Compara hoteles y calcula un presupuesto por noche con precios de referencia.</p>
+
+  <section aria-label="Filtros de hoteles" class="mt-7 rounded-xl border border-slate-800 bg-slate-900 p-5">
+    <!-- La geocodificación solo amplía el desplegable de destinos. -->
+    <form (ngSubmit)="findCities(cityQuery.value)" class="grid content-start gap-2 sm:max-w-md">
+      <label for="hotel-city-query" class="text-sm font-medium">Buscar una ciudad fuera de la lista</label>
+      <div class="flex gap-2">
+        <input id="hotel-city-query" #cityQuery type="search" required minlength="2" maxlength="100" placeholder="Ej. Florencia"
+               class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950 p-2.5 text-sm">
+        <button type="submit" [disabled]="cityLoading()"
+                class="rounded-lg border border-slate-700 px-4 py-2 text-sm font-semibold hover:bg-slate-800 disabled:opacity-50">
+          Buscar ciudad
+        </button>
+      </div>
+      @if (cityLoading() || cityMessage()) {
+        <p role="status" class="text-sm text-slate-300">{{ cityLoading() ? 'Buscando ciudades…' : cityMessage() }}</p>
+      }
+    </form>
+
+    <!-- Los controles se mantienen como borrador hasta que se envía este formulario con Filtrar. -->
+    <form (ngSubmit)="filter()" class="mt-5">
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <label class="grid content-start gap-2 text-sm font-medium">
+          Destino
+          <select name="destination" [ngModel]="destination()" (ngModelChange)="destination.set($event)" required
+                  class="min-w-0 rounded-lg border border-slate-700 bg-slate-950 p-2.5">
+            <option [ngValue]="null" disabled>Elige una ciudad</option>
+            @for (city of destinations(); track city.id) {
+              <option [ngValue]="city">{{ city.name }}{{ city.admin1 ? ', ' + city.admin1 : '' }}{{ city.country ? ' · ' + city.country : '' }}</option>
+            }
+          </select>
+        </label>
+        <label class="grid gap-2 text-sm font-medium">
+          Entrada (opcional)
+          <input type="date" name="checkin" [(ngModel)]="checkin" [min]="today"
+                 class="min-w-0 rounded-lg border border-slate-700 bg-slate-950 p-2.5 [color-scheme:dark]">
+        </label>
+        <label class="grid gap-2 text-sm font-medium">
+          Salida (opcional)
+          <input type="date" name="checkout" [(ngModel)]="checkout" [min]="checkin || today"
+                 class="min-w-0 rounded-lg border border-slate-700 bg-slate-950 p-2.5 [color-scheme:dark]">
+        </label>
+        <label class="grid gap-2 text-sm font-medium">
+          Adultos por habitación
+          <select name="adults" [(ngModel)]="adults" class="rounded-lg border border-slate-700 bg-slate-950 p-2.5">
+            @for (guests of guestOptions; track guests) {
+              <option [ngValue]="guests">{{ guests }}</option>
+            }
+          </select>
+        </label>
+        <label class="grid gap-2 text-sm font-medium">
+          Estrellas
+          <select name="stars" [(ngModel)]="stars" class="rounded-lg border border-slate-700 bg-slate-950 p-2.5">
+            <option [ngValue]="0">Cualquier categoría</option>
+            @for (option of starOptions; track option) {
+              <option [ngValue]="option">{{ option }} {{ option === 1 ? 'estrella' : 'estrellas' }}</option>
+            }
+          </select>
+        </label>
+        <label class="grid gap-2 text-sm font-medium">
+          Distancia al centro
+          <select name="radius" [(ngModel)]="radius" class="rounded-lg border border-slate-700 bg-slate-950 p-2.5">
+            <option [ngValue]="1">Muy céntrico · hasta 1 km</option>
+            <option [ngValue]="3">Céntrico · hasta 3 km</option>
+            <option [ngValue]="5">Hasta 5 km</option>
+            <option [ngValue]="10">Hasta 10 km</option>
+          </select>
+        </label>
+        <label class="grid gap-2 text-sm font-medium">
+          Servicio
+          <select name="amenity" [(ngModel)]="amenity" class="rounded-lg border border-slate-700 bg-slate-950 p-2.5">
+            <option value="any">Cualquier servicio</option>
+            <option value="wifi">Wi-Fi</option>
+            <option value="accessible">Acceso en silla de ruedas</option>
+            <option value="pets">Admite mascotas</option>
+          </select>
+        </label>
+        <label class="grid gap-2 text-sm font-medium">
+          Prioridad
+          <select name="priority" [(ngModel)]="priority" class="rounded-lg border border-slate-700 bg-slate-950 p-2.5">
+            @for (option of priorityOptions; track option) {
+              <option [ngValue]="option">{{ priorities[option] }}</option>
+            }
+          </select>
+        </label>
+        <label class="grid gap-2 text-sm font-medium">
+          Presupuesto orientativo por noche (€)
+          <input type="number" name="maxNightly" [(ngModel)]="maxNightly" min="0.01" step="0.01" placeholder="Sin límite"
+                 class="min-w-0 rounded-lg border border-slate-700 bg-slate-950 p-2.5">
+        </label>
+      </div>
+      <div class="mt-5 flex justify-end">
+        <button type="submit" [disabled]="loading()"
+                class="rounded-lg bg-sky-400 px-6 py-2.5 text-sm font-semibold text-slate-950 hover:bg-sky-300 disabled:opacity-50">
+          {{ loading() ? 'Buscando hoteles…' : 'Filtrar' }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  @if (loading()) {
+    <p role="status" class="mt-5 text-slate-300">Consultando hoteles en OpenStreetMap…</p>
+  }
+  @if (error()) {
+    <div role="alert" class="mt-5 rounded-lg border border-rose-800 bg-rose-950/40 p-4 text-rose-200">
+      {{ error() }}
+      @if (fallbackBookingUrl(); as url) {
+        <a [href]="url" target="_blank" rel="noopener noreferrer" class="ml-2 font-semibold underline">Buscar en Booking.com</a>
+      }
+    </div>
+  }
+  <!-- Los resultados muestran los filtros aplicados y el área cubierta por el directorio utilizado. -->
+  @if (results(); as result) {
+    <div class="mt-5 flex flex-wrap items-center justify-between gap-2">
+      <p role="status" class="text-slate-300">
+        {{ result.ranking.hotels.length }} {{ result.ranking.hotels.length === 1 ? 'hotel' : 'hoteles' }} en {{ result.search.city.name }}
+        · {{ priorities[result.search.priority] }}
+        @if (result.search.checkin) { · {{ result.search.checkin }} al {{ result.search.checkout }} }
+      </p>
+      <a [href]="result.ranking.bookingUrl" target="_blank" rel="noopener noreferrer"
+         class="text-sm font-medium text-sky-300 underline">Ver todo el destino en Booking.com</a>
+    </div>
+    <p class="mt-1 text-sm text-slate-400">
+      Distancias en línea recta desde {{ result.search.city.centerName || ('el centro de ' + result.search.city.name) }}.
+      @if (result.directoryDate) { Directorio local de OpenStreetMap del {{ result.directoryDate }}. }
+      @if (result.coveredRadius < result.search.radius) {
+        La copia local cubre {{ result.coveredRadius }} km. El servicio en línea no respondió para el radio solicitado.
+      }
+    </p>
+    @if (result.search.maxNightly !== null) {
+      <p class="mt-1 text-sm text-slate-400">
+        El presupuesto admite rangos que empiezan por debajo del límite o coinciden con él.
+        @if (result.ranking.noReference) { Hoteles sin referencia omitidos por el filtro: {{ result.ranking.noReference }}. }
+      </p>
+    }
+    @if (!result.ranking.hotels.length) {
+      <p class="mt-5 rounded-lg border border-slate-800 p-4 text-slate-300">
+        @if (result.ranking.noReference && result.search.maxNightly !== null) {
+          Quita el presupuesto para ver también los hoteles sin una referencia de precio.
+        } @else {
+          No se encontraron hoteles que cumplan los filtros. Puedes ampliar el radio o ajustar el presupuesto.
+        }
+      </p>
+    } @else {
+      <ul aria-label="Hoteles encontrados" class="mt-4 grid gap-3 sm:grid-cols-2">
+        @for (hotel of visibleHotels(); track hotel.id) {
+          <li class="min-w-0 rounded-xl border border-slate-800 bg-slate-900 p-5">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <h2 class="break-words text-lg font-semibold">{{ hotel.name }}</h2>
+              @if (hotel.reference?.guestRating; as rating) {
+                <span class="rounded bg-sky-950 px-2 py-1 text-xs font-semibold text-sky-300">
+                  {{ rating | number:'1.0-1' }}/10 de huéspedes
+                </span>
+              }
+            </div>
+            <p class="mt-1 text-sm text-slate-300">
+              @if (hotel.stars) {
+                {{ hotel.stars | number:'1.0-1' }} {{ hotel.stars === 1 ? 'estrella' : 'estrellas' }}
+              } @else { Estrellas sin registrar }
+              · {{ hotel.distance | number:'1.1-1' }} km del centro
+            </p>
+            @if (hotel.address) {
+              <p class="mt-1 text-sm text-slate-400">{{ hotel.address }}</p>
+            }
+            @if (hotel.amenities.wifi || hotel.amenities.accessible || hotel.amenities.pets) {
+              <ul class="mt-2 flex flex-wrap gap-x-3 text-xs text-slate-300">
+                @if (hotel.amenities.wifi) { <li>Wi-Fi</li> }
+                @if (hotel.amenities.accessible) { <li>Acceso en silla de ruedas</li> }
+                @if (hotel.amenities.pets) { <li>Admite mascotas</li> }
+              </ul>
+            }
+            <div class="mt-4 rounded-lg border border-slate-700 bg-slate-950 p-3">
+              <!-- El precio es un rango documentado para dos personas. El enlace inferior consulta fechas y ocupación reales. -->
+              @if (hotel.reference; as reference) {
+                <p class="text-lg font-bold text-sky-300">
+                  {{ reference.range[0] | currency:'EUR':'symbol':'1.0-0' }}–{{ reference.range[1] | currency:'EUR':'symbol':'1.0-0' }}
+                  <span class="text-sm font-normal text-slate-300">aprox. por noche</span>
+                </p>
+                <p class="mt-1 text-sm text-slate-300">{{ reference.label }} · habitación para dos</p>
+                <a [href]="reference.source" target="_blank" rel="noopener noreferrer"
+                   class="mt-1 inline-block text-xs text-slate-400 underline">{{ reference.sourceLabel }} · {{ reference.observedOn }}</a>
+              } @else {
+                <p class="text-sm text-slate-300">Precio de referencia no disponible para este destino.</p>
+              }
+            </div>
+            <div class="mt-3 flex flex-wrap gap-4 text-sm font-medium text-sky-300">
+              <a [href]="hotel.bookingUrl" target="_blank" rel="noopener noreferrer" class="underline">Ver precio para mis fechas</a>
+              <a [href]="hotel.mapUrl" target="_blank" rel="noopener noreferrer" class="underline">Ver en el mapa</a>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+    @if (result.ranking.hotels.length > visibleCount()) {
+      <button type="button" (click)="showMore()" class="mt-4 rounded-lg border border-slate-700 px-4 py-2 text-sm hover:bg-slate-800">
+        Mostrar más hoteles
+      </button>
+    }
+  }
+  <p class="mt-6 text-sm text-slate-400">
+    Los rangos por hotel o ciudad proceden de medias mensuales para dos adultos. Las estimaciones por país
+    ajustan referencias de varias ciudades con el índice de restaurantes y alojamiento de Eurostat. La opción de calidad-precio combina estrellas,
+    cercanía y punto medio del rango. Para ver una tarifa y disponibilidad para tus fechas y ocupación, abre el enlace de reserva.
+    Hoteles de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" class="text-sky-300 underline">© OpenStreetMap contributors</a>.
+    Ciudades de <a href="https://open-meteo.com/en/docs/geocoding-api" target="_blank" rel="noopener noreferrer" class="text-sky-300 underline">Open-Meteo</a>
+    y <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer" class="text-sky-300 underline">GeoNames</a>.
+  </p>
+</main>

@@ -1,6 +1,6 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../core/auth.service';
 
@@ -42,6 +42,11 @@ import { AuthService } from '../core/auth.service';
             </button>
           </div>
 
+          @if (sessionEnded) {
+            <p role="status" class="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">
+              Tu sesión ya no es válida. Vuelve a iniciar sesión para continuar.
+            </p>
+          }
           <!-- Formulario de Login -->
           @if (activeTab() === 'login') {
             <form [formGroup]="loginForm" (ngSubmit)="onLoginSubmit()" class="space-y-4">
@@ -117,7 +122,7 @@ import { AuthService } from '../core/auth.service';
           }
 
           <div class="mt-6 pt-5 border-t border-slate-800/80 text-center">
-            <span class="text-[11px] text-slate-500">Credenciales por defecto: <code class="text-sky-400">admin</code> / <code class="text-sky-400">AdminSecure2026!</code></span>
+            <span class="text-[11px] text-slate-500">Acceso restringido · Autenticación JWT HMAC-SHA512</span>
           </div>
 
         </div>
@@ -129,28 +134,34 @@ export class LoginComponent implements OnInit {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   private router = inject(Router);
+  // El aviso se activa si una guarda o el interceptor redirigieron aquí por una sesión inválida.
+  readonly sessionEnded = inject(ActivatedRoute).snapshot.queryParamMap.get('reason') === 'session';
 
   activeTab = signal<'login' | 'register'>('login');
   isLoading = signal(false);
   errorMessage = signal<string | null>(null);
 
+  // Las comprobaciones del formulario dan respuesta inmediata. La autenticación se hace en Spring.
   loginForm = this.fb.group({
     username: ['', [Validators.required]],
     password: ['', [Validators.required]]
   });
 
+  // El backend vuelve a validar formato y unicidad, y asigna el rol de analista.
   registerForm = this.fb.group({
     username: ['', [Validators.required, Validators.minLength(3)]],
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(8)]]
   });
 
+  // Si el token aún tiene vigencia, la ruta de entrada redirige al panel habitual.
   ngOnInit(): void {
     if (this.authService.isAuthenticated()) {
       this.router.navigate(['/dashboard']);
     }
   }
 
+  // Mientras está en curso la petición se deshabilita el botón, y al completarse se entra en el Dashboard.
   onLoginSubmit(): void {
     if (this.loginForm.invalid) return;
 
@@ -170,6 +181,7 @@ export class LoginComponent implements OnInit {
     });
   }
 
+  // Crear una cuenta y abrir su sesión son parte de la misma respuesta del servidor.
   onRegisterSubmit(): void {
     if (this.registerForm.invalid) return;
 

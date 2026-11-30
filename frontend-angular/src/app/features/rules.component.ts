@@ -207,6 +207,7 @@ export class RulesComponent implements OnInit {
   globalRules = computed(() => this.rules().filter(r => r.userId == null));
   privateRules = computed(() => this.rules().filter(r => r.userId != null));
 
+  // Este selector cambia la vista de los datos ya autorizados por Spring, sin volver a pedirlos al servidor.
   filteredSources = computed(() => {
     const f = this.viewFilter();
     if (f === 'global') return this.globalSources();
@@ -214,6 +215,7 @@ export class RulesComponent implements OnInit {
     return this.sources();
   });
 
+  // El filtro visual es el mismo para ambos paneles y distingue entradas por la presencia de propietario.
   filteredRules = computed(() => {
     const f = this.viewFilter();
     if (f === 'global') return this.globalRules();
@@ -230,21 +232,25 @@ export class RulesComponent implements OnInit {
     this.loadData();
   }
 
+  // Fuentes y reglas se actualizan de manera independiente. Spring devuelve lo visible para el usuario.
   loadData(): void {
     this.apiService.getSources().subscribe(data => this.sources.set(data));
     this.apiService.getRules().subscribe(data => this.rules.set(data));
   }
 
+  // Oculta la acción de borrado si la fuente no es propia. El permiso se vuelve a comprobar en el backend.
   canDeleteSource(s: Source): boolean {
     if (this.authService.isAdmin()) return true;
     return s.userId === this.authService.currentUser()?.userId;
   }
 
+  // Las reglas globales solo se pueden eliminar con rol de administrador.
   canDeleteRule(r: FilterRule): boolean {
     if (this.authService.isAdmin()) return true;
     return r.userId === this.authService.currentUser()?.userId;
   }
 
+  // El formulario crea fuentes HTML con frecuencia nominal de 30 minutos. El worker actual usa su propio intervalo global.
   addSource(): void {
     if (!this.newSourceName || !this.newSourceUrl) return;
     this.apiService.createSource({
@@ -259,10 +265,12 @@ export class RulesComponent implements OnInit {
     });
   }
 
+  // Se mantiene el listado actual hasta que el servidor confirme la eliminación.
   removeSource(id: string): void {
     this.apiService.deleteSource(id).subscribe(() => this.loadData());
   }
 
+  // La categoría y el peso se almacenan con la regla. Para el prefiltrado actual el worker solo usa el texto de la palabra clave.
   addRule(): void {
     if (!this.newKeyword) return;
     this.apiService.createRule({
@@ -275,6 +283,7 @@ export class RulesComponent implements OnInit {
     });
   }
 
+  // La recarga recoge la lista completa que el backend autoriza tras la eliminación.
   removeRule(id: string): void {
     this.apiService.deleteRule(id).subscribe(() => this.loadData());
   }

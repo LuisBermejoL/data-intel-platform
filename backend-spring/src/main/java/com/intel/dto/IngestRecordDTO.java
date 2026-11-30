@@ -7,6 +7,8 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.Map;
 
+// El worker envía la URL, una muestra de texto, el SHA-256 de la respuesta
+// descargada y el resultado estructurado producido por el modelo.
 public record IngestRecordDTO(
     @NotBlank
     String sourceUrl,
@@ -21,6 +23,8 @@ public record IngestRecordDTO(
     @NotNull
     AnalysisDTO analysis
 ) {
+    // Los campos coinciden con los que IngestService guarda en processed_records.
+    // metadataJson incorpora datos del modelo y de ejecución en un mapa flexible.
     public record AnalysisDTO(
         @NotBlank
         @Size(max = 150)

@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Size;
  * DTO para la edición de usuarios por parte de un Administrador.
  * La contraseña es opcional (si se deja en blanco, no se modifica).
  */
+// Nombre, correo y rol se envían juntos. Un estado nulo conserva el actual.
 public record AdminUpdateUserDTO(
         @NotBlank(message = "El nombre de usuario es obligatorio")
         @Size(min = 3, max = 50, message = "El usuario debe tener entre 3 y 50 caracteres")

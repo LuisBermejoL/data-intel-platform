@@ -28,6 +28,7 @@ public class RuleController {
         this.ruleService = ruleService;
     }
 
+    // La identidad usada para decidir propiedad procede del JWT ya verificado.
     private UUID extractUserId(Authentication auth) {
         if (auth != null && auth.getCredentials() instanceof String cred && !cred.isBlank()) {
             try {
@@ -43,6 +44,7 @@ public class RuleController {
     }
 
     // Endpoints de reglas (/api/v1/rules)
+    // Las operaciones con reglas delegan la visibilidad y el borrado al servicio.
     @GetMapping("/rules")
     public ResponseEntity<List<FilterRule>> getRules(Authentication auth) {
         UUID userId = extractUserId(auth);
@@ -65,6 +67,7 @@ public class RuleController {
     }
 
     // Endpoints de fuentes (/api/v1/sources)
+    // Las operaciones con fuentes reutilizan el mismo criterio de rol y propiedad.
     @GetMapping("/sources")
     public ResponseEntity<List<Source>> getSources(Authentication auth) {
         UUID userId = extractUserId(auth);

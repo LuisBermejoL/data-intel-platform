@@ -2,6 +2,7 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
+    <!-- El padre de Spring Boot fija versiones compatibles y convenciones de compilación. -->
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
@@ -20,6 +21,7 @@
     </properties>
 
     <dependencies>
+        <!-- Capas de API REST, autenticación, persistencia JPA, validación de DTO y salud. -->
         <!-- Spring Boot Starters -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -89,6 +91,7 @@
         </dependency>
     </dependencies>
 
+    <!-- El plugin empaqueta código y dependencias en el JAR que arranca Docker. -->
     <build>
         <plugins>
             <plugin>

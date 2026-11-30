@@ -4,6 +4,7 @@ import com.intel.dto.RecordResponseDTO;
 import com.intel.model.ProcessedRecord;
 import com.intel.repository.ProcessedRecordRepository;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,15 +29,19 @@ public class RecordSearchService {
     }
 
     /**
-     * Búsqueda paginada y filtrada con resolución en sub-100ms.
+     * Búsqueda paginada con filtros opcionales de texto y categoría.
      */
     public Page<RecordResponseDTO> findRecords(String query, String category, Pageable pageable) {
         Page<ProcessedRecord> records;
 
+        // Las búsquedas con texto usan el índice de PostgreSQL y su propio ORDER BY nativo (por relevancia).
+        // Se omite el Sort del Pageable en consultas nativas para evitar que Spring Data anexe nombres de campo Java.
         if (query != null && !query.isBlank() && category != null && !category.isBlank()) {
-            records = repository.searchFullTextAndCategory(query.trim(), category.trim(), pageable);
+            Pageable unsorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
+            records = repository.searchFullTextAndCategory(query.trim(), category.trim(), unsorted);
         } else if (query != null && !query.isBlank()) {
-            records = repository.searchFullText(query.trim(), pageable);
+            Pageable unsorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
+            records = repository.searchFullText(query.trim(), unsorted);
         } else if (category != null && !category.isBlank()) {
             records = repository.findByCategory(category.trim(), pageable);
         } else {
@@ -61,6 +66,8 @@ public class RecordSearchService {
     }
 
     private RecordResponseDTO mapToDTO(ProcessedRecord r) {
+        // La transacción de lectura sigue abierta al recorrer estas relaciones de carga diferida.
+        // Solo se expone la URL de la fuente junto con los campos del análisis.
         String sourceUrl = (r.getRawItem() != null && r.getRawItem().getSource() != null)
                 ? r.getRawItem().getSource().getUrlOrigin()
                 : "";

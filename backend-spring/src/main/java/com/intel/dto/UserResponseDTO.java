@@ -11,6 +11,7 @@ public record UserResponseDTO(
         String username,
         String email,
         String role,
+        // La interfaz administrativa muestra el estado de la cuenta y su fecha de alta.
         Boolean isEnabled,
         OffsetDateTime createdAt
 ) {}

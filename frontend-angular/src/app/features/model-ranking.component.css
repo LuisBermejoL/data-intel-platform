@@ -1,0 +1,306 @@
+/* Los colores de los criterios se comparten entre la leyenda, los segmentos y el panel de detalle. */
+.ranking-chart {
+  --power: #55bbf5;
+  --cost: #66d4ad;
+  --capabilities: #bf9ffc;
+  --border: #273449;
+  margin-top: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1.1rem;
+  background: #0c1525;
+  overflow: hidden;
+}
+
+.chart-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1.2rem 1.45rem;
+  border-bottom: 1px solid var(--border);
+  background: #101a2c;
+}
+
+.chart-header h2 {
+  color: #f1f5f9;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+
+.chart-header p {
+  margin-top: .25rem;
+  color: #a3b4ca;
+  font-size: .825rem;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  color: #d8e4f2;
+  font-size: .75rem;
+}
+
+.chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+
+.swatch {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: .55rem;
+  height: .55rem;
+  border-radius: .2rem;
+}
+
+.power { background-color: var(--power); }
+.cost { background-color: var(--cost); }
+.capabilities { background-color: var(--capabilities); }
+
+.chart-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17.5rem, .43fr);
+}
+
+.chart-plot {
+  min-width: 0;
+  padding: 1rem 1.15rem 1.25rem;
+}
+
+/* Eje y barras comparten columnas para que los valores del eje correspondan a la misma escala. */
+.plot-row,
+.plot-axis {
+  border: 1px solid transparent;
+  display: grid;
+  grid-template-columns: minmax(8rem, .7fr) minmax(0, 1fr) 2rem;
+  align-items: center;
+  gap: .8rem;
+  width: 100%;
+  padding: 0 .65rem;
+}
+
+.plot-axis {
+  color: #9badc6;
+  font-size: .72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.axis-values {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  transform: translateY(-.15rem);
+}
+
+.axis-values span:not(:first-child, :last-child) {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.axis-values span:nth-child(2) { left: 25%; }
+.axis-values span:nth-child(3) { left: 50%; }
+.axis-values span:nth-child(4) { left: 75%; }
+
+.plot-row {
+  min-height: 2.65rem;
+  border: 1px solid transparent;
+  border-radius: .55rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s;
+}
+
+.plot-row.is-inspected {
+  border-color: #30435c;
+  background-color: #17263b;
+}
+
+.plot-row:focus-visible,
+.detail-link:focus-visible {
+  outline: 2px solid var(--power);
+  outline-offset: 2px;
+}
+
+.plot-label {
+  overflow-wrap: anywhere;
+  color: #dbe7f6;
+  font-size: .81rem;
+  font-weight: 550;
+  line-height: 1.25;
+}
+
+/* La cuadrícula marca intervalos de 25. Cada ancho de segmento se mide sobre el máximo de 100 puntos. */
+.plot-track {
+  display: block;
+  height: .8rem;
+  border-radius: .32rem;
+  background: repeating-linear-gradient(90deg, #27374d 0 1px, transparent 1px 25%), #142036;
+}
+
+.plot-segments {
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.plot-segments > span {
+  flex-shrink: 0;
+  transition: width .18s ease-out;
+}
+
+.plot-score {
+  color: #f1f5f9;
+  font-size: .9rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: right;
+}
+
+.detail-side {
+  min-width: 0;
+  padding: 1.15rem;
+  border-left: 1px solid var(--border);
+  background: #101a2c;
+}
+
+.detail-inline,
+.tap-hint { display: none; }
+
+.detail-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: .75rem;
+}
+
+.detail-heading p {
+  color: #a3b4ca;
+  font-size: .72rem;
+  font-weight: 650;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.detail-heading h3 {
+  margin-top: .3rem;
+  color: #f1f5f9;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.detail-score {
+  flex: 0 0 auto;
+  color: #f0f8ff;
+  font-size: 2.25rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  letter-spacing: -.07em;
+  line-height: 1;
+  text-align: right;
+}
+
+.detail-score span {
+  display: block;
+  margin-top: .12rem;
+  color: #a3b4ca;
+  font-size: .75rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.provisional {
+  margin-top: .75rem;
+  color: #f6ce90;
+  font-size: .75rem;
+}
+
+.detail-metrics {
+  display: grid;
+  gap: .8rem;
+  margin: 1rem 0;
+}
+
+.detail-metrics > div {
+  padding-top: .7rem;
+  border-top: 1px solid var(--border);
+}
+
+.detail-metrics dt {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  color: #ecf3fc;
+  font-size: .8rem;
+  font-weight: 650;
+}
+
+.metric-points {
+  margin-left: auto;
+  color: #d6e7fa;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.detail-metrics dd {
+  margin: .25rem 0 0;
+  color: #aebfd5;
+  font-size: .77rem;
+  line-height: 1.5;
+}
+
+.detail-metrics b { color: #e5effb; }
+
+.detail-sum {
+  margin-bottom: .55rem;
+  color: #a3b4ca;
+  font-size: .74rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-link {
+  color: #95d9ff;
+  font-size: .77rem;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+/* En una sola columna el detalle se abre junto al modelo elegido para evitar saltar al final del gráfico. */
+@media (max-width: 56rem) {
+  .chart-content { grid-template-columns: minmax(0, 1fr); }
+  .detail-side,
+  .hover-hint { display: none; }
+  .tap-hint { display: inline; }
+  .detail-inline {
+    display: block;
+    margin: .35rem .25rem .65rem;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: .7rem;
+    background: #101a2c;
+  }
+}
+
+@media (max-width: 34rem) {
+  .chart-header { padding: 1rem; }
+  .chart-plot { padding-inline: .45rem; }
+  .plot-row,
+  .plot-axis {
+    grid-template-columns: minmax(6.5rem, .85fr) minmax(0, 1fr) 1.5rem;
+    gap: .4rem;
+    padding-inline: .45rem;
+  }
+  .plot-label { font-size: .75rem; }
+  .plot-track { height: .65rem; }
+}
+
+/* Respeta la preferencia del sistema sin alterar la puntuación ni sus controles. */
+@media (prefers-reduced-motion: reduce) {
+  .plot-row,
+  .plot-segments > span { transition: none; }
+}

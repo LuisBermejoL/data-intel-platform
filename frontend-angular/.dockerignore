@@ -1,0 +1,4 @@
+# Excluye dependencias y resultados de compilación del equipo. Docker los genera dentro de la imagen.
+node_modules
+dist
+.angular

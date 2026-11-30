@@ -29,6 +29,7 @@ public class User {
     private String email;
 
     @NotBlank
+    // Valor persistido de BCrypt que los servicios comparan al iniciar sesión.
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 
@@ -37,12 +38,14 @@ public class User {
     @Column(nullable = false, length = 30)
     private String role; // ROLE_ADMIN o ROLE_ANALYST
 
+    // Bloquea la emisión de nuevos JWT en el inicio de sesión si el administrador lo desactiva.
     @Column(name = "is_enabled", nullable = false)
     private Boolean isEnabled = true;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 
+    // Establece la fecha de alta al insertar la cuenta.
     @PrePersist
     protected void onCreate() {
         this.createdAt = OffsetDateTime.now();
@@ -58,6 +61,7 @@ public class User {
         this.isEnabled = true;
     }
 
+    // Accesores internos. Los DTO de salida seleccionan el perfil y excluyen el hash.
     // Getters y Setters
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }

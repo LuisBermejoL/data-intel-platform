@@ -13,10 +13,12 @@ import java.util.UUID;
 @Repository
 public interface UserRepository extends JpaRepository<User, UUID> {
     
+    // Busca la entidad para validar credenciales, incluido el hash persistido.
     Optional<User> findByUsername(String username);
     
     Optional<User> findByEmail(String email);
     
+    // Sirve para comprobar unicidad antes de guardar sin cargar la entidad completa.
     boolean existsByUsername(String username);
     
     boolean existsByEmail(String email);

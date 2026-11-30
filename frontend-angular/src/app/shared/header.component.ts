@@ -12,7 +12,7 @@ import { AuthService } from '../core/auth.service';
   imports: [CommonModule, RouterLink, RouterLinkActive],
   template: `
     <header class="bg-slate-900 border-b border-slate-800 text-white sticky top-0 z-50">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-3 flex flex-wrap items-center justify-between gap-3">
         
         <!-- Logo y título del sistema -->
         <div class="flex items-center space-x-3">
@@ -26,7 +26,15 @@ import { AuthService } from '../core/auth.service';
         </div>
 
         <!-- Enlaces de navegación -->
-        <nav class="flex items-center space-x-1 sm:space-x-2">
+        <nav class="order-last w-full xl:order-none xl:w-auto flex flex-wrap items-center gap-1" aria-label="Navegación principal">
+          <a routerLink="/modelos-ia" routerLinkActive="bg-slate-800 text-sky-400 font-medium" ariaCurrentWhenActive="page"
+             class="px-3 py-1.5 rounded-md text-xs sm:text-sm text-slate-300 hover:bg-slate-800 transition">
+            Modelos IA
+          </a>
+          <a routerLink="/viajes" routerLinkActive="bg-slate-800 text-sky-400 font-medium" ariaCurrentWhenActive="page"
+             class="px-3 py-1.5 rounded-md text-xs sm:text-sm text-slate-300 hover:bg-slate-800 transition">
+            Viajes
+          </a>
           <a routerLink="/dashboard" routerLinkActive="bg-slate-800 text-sky-400 font-medium"
              class="px-3 py-1.5 rounded-md text-xs sm:text-sm text-slate-300 hover:text-white hover:bg-slate-800/60 transition">
             Dashboard
@@ -67,6 +75,7 @@ import { AuthService } from '../core/auth.service';
 export class HeaderComponent {
   public authService = inject(AuthService);
 
+  // Tras limpiar la sesión, ir a login sin conservar la pantalla protegida en memoria.
   logout(): void {
     this.authService.logout();
     window.location.href = '/login';

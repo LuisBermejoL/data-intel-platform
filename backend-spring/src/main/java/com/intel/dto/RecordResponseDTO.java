@@ -18,6 +18,7 @@ public record RecordResponseDTO(
     BigDecimal relevanceScore,
     List<String> detectedKeywords,
     Map<String, Object> metadataJson,
+    // El servicio obtiene la URL navegando la relación del análisis con su fuente.
     String sourceUrl,
     OffsetDateTime processedAt
 ) {}

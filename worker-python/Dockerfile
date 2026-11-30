@@ -6,6 +6,7 @@ RUN groupadd -r appuser && useradd -r -g appuser appuser
 WORKDIR /app
 
 # Instalar dependencias
+# Copiar primero la lista permite reutilizar las dependencias al cambiar el código Python.
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 

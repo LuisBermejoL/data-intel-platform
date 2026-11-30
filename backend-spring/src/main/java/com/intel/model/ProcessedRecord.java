@@ -24,6 +24,7 @@ public class ProcessedRecord {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    // Enlaza el análisis con su muestra original. La relación se carga al accederla.
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "raw_item_id", nullable = false)
     private RawItem rawItem;
@@ -37,6 +38,7 @@ public class ProcessedRecord {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String summary;
 
+    // Hibernate guarda las palabras detectadas como array de texto nativo de PostgreSQL.
     @JdbcTypeCode(SqlTypes.ARRAY)
     @Column(name = "detected_keywords", columnDefinition = "text[]")
     private List<String> detectedKeywords;
@@ -52,6 +54,7 @@ public class ProcessedRecord {
     @Column(name = "relevance_score", nullable = false, precision = 5, scale = 2)
     private BigDecimal relevanceScore;
 
+    // Los metadatos del modelo pueden variar entre análisis. JSONB permite esa estructura flexible.
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "metadata_json", nullable = false, columnDefinition = "jsonb")
     private Map<String, Object> metadataJson;
@@ -59,6 +62,7 @@ public class ProcessedRecord {
     @Column(name = "processed_at", nullable = false, updatable = false)
     private OffsetDateTime processedAt;
 
+    // La fecha sirve para ordenar el listado por recencia y se fija al insertar.
     @PrePersist
     protected void onCreate() {
         this.processedAt = OffsetDateTime.now();
@@ -77,6 +81,7 @@ public class ProcessedRecord {
         this.metadataJson = metadataJson != null ? metadataJson : Map.of();
     }
 
+    // Accesores simples para leer o asignar los campos de la entidad. El índice de texto lo mantiene PostgreSQL.
     // Getters y Setters
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }

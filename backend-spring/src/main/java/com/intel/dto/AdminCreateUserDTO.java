@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Size;
 /**
  * DTO para la creación manual de usuarios por parte de un Administrador.
  */
+// El administrador elige el rol y puede dejar isEnabled vacío para usar el estado inicial.
 public record AdminCreateUserDTO(
         @NotBlank(message = "El nombre de usuario es obligatorio")
         @Size(min = 3, max = 50, message = "El usuario debe tener entre 3 y 50 caracteres")

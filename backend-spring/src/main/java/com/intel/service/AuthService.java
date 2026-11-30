@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Servicio de autenticación y registro web. Valida contraseñas encriptadas con BCrypt
+ * Servicio de autenticación y registro web. Comprueba contraseñas mediante sus hashes BCrypt
  * y genera tokens firmados con HMAC-SHA512.
  */
 @Service
@@ -29,6 +29,7 @@ public class AuthService {
     }
 
     @Transactional(readOnly = true)
+    // Valida el estado de la cuenta y compara la contraseña con el hash antes de emitir un JWT.
     public AuthResponseDTO authenticate(LoginRequestDTO dto) {
         User user = userRepository.findByUsername(dto.username())
                 .orElseThrow(() -> new BadCredentialsException("Credenciales incorrectas"));
@@ -54,10 +55,11 @@ public class AuthService {
 
     /**
      * Registro público de nuevos usuarios con rol no privilegiado (ROLE_ANALYST).
-     * Previene duplicidad de username o email y cifra la contraseña con BCrypt (cost factor 12).
+     * Comprueba la unicidad del usuario y del correo y obtiene el hash de la contraseña con BCrypt.
      */
     @Transactional
     public AuthResponseDTO register(RegisterRequestDTO dto) {
+        // Las comprobaciones y la escritura aplican la misma normalización de usuario y correo.
         if (userRepository.existsByUsername(dto.username().trim())) {
             throw new IllegalArgumentException("El nombre de usuario '" + dto.username() + "' ya está registrado");
         }
@@ -72,6 +74,7 @@ public class AuthService {
                 "ROLE_ANALYST"
         );
 
+        // El UUID persistido va en el JWT. El registro inicia sesión con el rol de analista.
         User savedUser = userRepository.save(newUser);
 
         String token = jwtUtils.generateToken(savedUser.getId(), savedUser.getUsername(), savedUser.getRole());

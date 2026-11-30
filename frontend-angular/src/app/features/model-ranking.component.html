@@ -1,0 +1,198 @@
+<app-header />
+<main class="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-3xl sm:text-4xl font-bold tracking-tight">Ranking de modelos de IA</h1>
+      <p class="mt-3 text-slate-300">Los 10 mejores modelos del catálogo activo según potencia, coste y capacidades.</p>
+    </div>
+    <button type="button" (click)="refresh()" [disabled]="loading()"
+            class="rounded-lg border border-slate-700 px-4 py-2 text-sm font-semibold hover:bg-slate-800 disabled:opacity-50">
+      Actualizar catálogo
+    </button>
+  </div>
+
+  <!-- El formulario define el conjunto de modelos y el equilibrio de criterios del ranking. -->
+  <section aria-label="Filtros del ranking" class="mt-7 rounded-xl border border-slate-800 bg-slate-900 p-5">
+    <div class="grid gap-4 sm:grid-cols-3">
+      <label class="grid gap-2 text-sm font-medium">
+        Prioridad
+        <select [ngModel]="priority()" (ngModelChange)="priority.set($event)"
+                class="rounded-lg border border-slate-700 bg-slate-950 p-2.5">
+          @for (option of priorityOptions; track option) {
+            <option [ngValue]="option">{{ priorities[option].label }}</option>
+          }
+        </select>
+      </label>
+      <label class="grid gap-2 text-sm font-medium">
+        Capacidad necesaria
+        <select [ngModel]="capability()" (ngModelChange)="capability.set($event)"
+                class="rounded-lg border border-slate-700 bg-slate-950 p-2.5">
+          <option value="">Cualquiera</option>
+          @for (option of capabilityOptions; track option) {
+            <option [value]="option">{{ capabilityLabels[option] }}</option>
+          }
+        </select>
+      </label>
+      <label class="grid gap-2 text-sm font-medium">
+        Coste medio máximo / millón de tokens
+        <select [ngModel]="maxPrice()" (ngModelChange)="maxPrice.set($event)"
+                class="rounded-lg border border-slate-700 bg-slate-950 p-2.5">
+          <option [ngValue]="unlimited">Sin límite</option>
+          <option [ngValue]="0">Gratis</option>
+          <option [ngValue]="1">1 USD</option>
+          <option [ngValue]="5">5 USD</option>
+          <option [ngValue]="20">20 USD</option>
+        </select>
+      </label>
+    </div>
+    <details class="mt-5 text-sm text-slate-300">
+      <summary class="cursor-pointer font-medium text-sky-300">Cómo se calcula la nota</summary>
+      <p class="mt-2">Potencia {{ priorities[priority()].power }} %, coste {{ priorities[priority()].cost }} %
+        y capacidades {{ priorities[priority()].capabilities }} %. La potencia compara el índice de Artificial Analysis
+        con el mejor valor disponible en el catálogo. El coste usa el promedio de entrada y salida por millón de tokens de texto.
+        Se puntúa todo el catálogo activo antes de aplicar los filtros. Una medición ausente no aporta puntos a su criterio.
+        Los modelos con datos incompletos reciben una nota provisional. Las tarifas por lotes quedan fuera cuando
+        el mismo modelo está disponible para uso inmediato.</p>
+    </details>
+  </section>
+
+  @if (loading()) {
+    <p role="status" class="mt-5 text-slate-300">Consultando el catálogo…</p>
+  }
+  @if (error()) {
+    <p role="alert" class="mt-5 rounded-lg border border-rose-800 bg-rose-950/40 p-4 text-rose-200">
+      {{ error() }} @if (updatedAt()) { Se muestran los datos de la última carga correcta. }
+    </p>
+  }
+  @if (updatedAt(); as updated) {
+    <p class="mt-5 text-sm text-slate-400">
+      {{ ranking().scored }} modelos evaluados · {{ ranking().benchmarked }} con benchmark de potencia
+      · Consulta {{ updated | date:'dd/MM/yyyy HH:mm' }}
+    </p>
+  }
+  @if (updatedAt() && !ranking().top.length) {
+    <p role="status" class="mt-5 rounded-lg border border-slate-800 p-4 text-slate-300">Ningún modelo coincide con los filtros.</p>
+  }
+  @if (ranking().top.length) {
+    <!-- Cada barra representa una puntuación sobre 100 y permite activar un desglose. -->
+    <section class="ranking-chart" aria-labelledby="chart-title" aria-describedby="chart-hint">
+      <header class="chart-header">
+        <div>
+          <h2 id="chart-title">Puntuación por modelo</h2>
+          <p id="chart-hint">
+            <span class="hover-hint">Pasa el cursor o selecciona un modelo para ver el desglose.</span>
+            <span class="tap-hint">Selecciona un modelo para ver el desglose.</span>
+          </p>
+        </div>
+        <ul class="chart-legend" aria-label="Criterios de la puntuación">
+          <li><span class="swatch power" aria-hidden="true"></span>Potencia</li>
+          <li><span class="swatch cost" aria-hidden="true"></span>Coste</li>
+          <li><span class="swatch capabilities" aria-hidden="true"></span>Capacidades</li>
+        </ul>
+      </header>
+
+      <div class="chart-content">
+        <div class="chart-plot">
+          <div class="plot-axis" aria-hidden="true">
+            <span></span>
+            <div class="axis-values"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+            <span></span>
+          </div>
+          <!-- La misma fila admite cursor, foco de teclado y selección por clic o toque. -->
+          @for (model of ranking().top; track model.id) {
+            <button type="button" class="plot-row"
+                    [class.is-inspected]="inspectedModel()?.id === model.id"
+                    [attr.aria-pressed]="selectedId() === model.id"
+                    [attr.aria-label]="model.name + ', ' + model.score + ' de 100'"
+                    (pointerenter)="hoveredId.set(model.id)" (pointerleave)="hoveredId.set(null)"
+                    (focus)="focusedId.set(model.id)" (blur)="focusedId.set(null)"
+                    (click)="selectModel(model.id)"
+                    (keydown.escape)="hoveredId.set(null); focusedId.set(null); selectedId.set(null)">
+              <span class="plot-label">{{ model.name }}</span>
+              <span class="plot-track" aria-hidden="true">
+                <span class="plot-segments">
+                  <span class="power" [style.width.%]="model.contribution.power"></span>
+                  <span class="cost" [style.width.%]="model.contribution.cost"></span>
+                  <span class="capabilities" [style.width.%]="model.contribution.capabilities"></span>
+                </span>
+              </span>
+              <span class="plot-score" aria-hidden="true">{{ model.score }}</span>
+            </button>
+            @if (selectedId() === model.id) {
+              <div class="detail-inline">
+                <ng-container *ngTemplateOutlet="modelDetail; context: { $implicit: model }"></ng-container>
+              </div>
+            }
+          }
+        </div>
+        <!-- El detalle permanece junto al gráfico en pantallas anchas y baja en pantallas estrechas. -->
+        <aside class="detail-side" aria-label="Desglose del modelo">
+          @if (inspectedModel(); as model) {
+            <ng-container *ngTemplateOutlet="modelDetail; context: { $implicit: model }"></ng-container>
+          }
+        </aside>
+      </div>
+    </section>
+  }
+
+  <!-- La plantilla del desglose se reutiliza para mostrar puntuaciones y datos del modelo. -->
+  <ng-template #modelDetail let-model>
+    <div class="model-detail">
+      <div class="detail-heading">
+        <div>
+          <p>Detalle de la puntuación</p>
+          <h3>{{ model.name }}</h3>
+        </div>
+        <div class="detail-score">{{ model.score }}<span>/ 100</span></div>
+      </div>
+      @if (model.benchmark === null || model.averagePrice === null) {
+        <p class="provisional">Nota provisional por datos incompletos</p>
+      }
+      <dl class="detail-metrics">
+        <div>
+          <dt><span class="swatch power"></span>Potencia
+            <span class="metric-points">{{ model.contribution.power | number:'1.1-1' }} / {{ priorities[priority()].power }} pt</span>
+          </dt>
+          <dd>
+            @if (model.benchmark !== null) {
+              Índice de Artificial Analysis <b>{{ model.benchmark | number:'1.0-2' }}</b> frente al mejor del catálogo
+              <b>{{ ranking().powerReference | number:'1.0-2' }}</b>.
+            } @else {
+              Sin un benchmark comparable para calcular este criterio.
+            }
+          </dd>
+        </div>
+        <div>
+          <dt><span class="swatch cost"></span>Coste
+            <span class="metric-points">{{ model.contribution.cost | number:'1.1-1' }} / {{ priorities[priority()].cost }} pt</span>
+          </dt>
+          <dd>
+            @if (model.averagePrice !== null) {
+              <b>{{ model.averagePrice | number:'1.0-6' }} USD</b> de media por millón de tokens.
+              Entrada {{ model.inputPrice | number:'1.0-6' }} · Salida {{ model.outputPrice | number:'1.0-6' }}.
+            } @else {
+              Sin tarifa comparable por token de texto.
+            }
+          </dd>
+        </div>
+        <div>
+          <dt><span class="swatch capabilities"></span>Capacidades
+            <span class="metric-points">{{ model.contribution.capabilities | number:'1.1-1' }} / {{ priorities[priority()].capabilities }} pt</span>
+          </dt>
+          <dd>
+            <b>{{ model.capabilities.length }} de {{ capabilityOptions.length }}</b> capacidades puntuadas.
+            @if (model.capabilities.length) { {{ model.capabilities.join(' · ') }}. }
+          </dd>
+        </div>
+      </dl>
+      <p class="detail-sum">Suma antes de redondear · {{ model.points | number:'1.0-2' }} pt</p>
+      <a class="detail-link" [href]="'https://openrouter.ai/' + model.id" target="_blank" rel="noopener noreferrer">
+        Ver ficha en OpenRouter <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </ng-template>
+  <p class="mt-6 text-sm text-slate-400">
+    Catálogo y precios de <a href="https://openrouter.ai/models" target="_blank" rel="noopener noreferrer" class="text-sky-300 underline">OpenRouter</a>.
+    Benchmark de <a href="https://artificialanalysis.ai/leaderboards/models" target="_blank" rel="noopener noreferrer" class="text-sky-300 underline">Artificial Analysis</a>.
+  </p>
+</main>

@@ -25,6 +25,7 @@ public class JwtUtils {
             @Value("${app.security.jwt-secret}") String secret,
             @Value("${app.security.jwt-expiration-ms:86400000}") long expirationMs) {
         
+        // El mínimo se mide sobre la representación UTF-8, que es la que usa la firma.
         byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
         if (keyBytes.length < 64) {
             throw new IllegalArgumentException("JWT Secret debe tener al menos 64 caracteres (512 bits) para HS512.");
@@ -37,6 +38,7 @@ public class JwtUtils {
      * Genera un token firmado con el subject (username), rol y claims requeridos.
      */
     public String generateToken(UUID userId, String username, String role) {
+        // El JWT incorpora identidad y permiso para que el backend los valide sin consultar la sesión.
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + expirationMs);
 

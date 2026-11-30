@@ -31,6 +31,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
 
+        // El navegador envía el JWT en cada petición protegida. El contexto se reconstruye
+        // con el nombre y el rol firmados, y el UUID queda disponible para comprobar propiedad.
         String header = request.getHeader("Authorization");
 
         if (header != null && header.startsWith("Bearer ")) {
@@ -57,6 +59,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
         }
 
+        // Las rutas públicas pueden continuar sin JWT. SecurityConfig decide qué rutas lo exigen.
         filterChain.doFilter(request, response);
     }
 }
