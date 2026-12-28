@@ -42,11 +42,11 @@ El ecosistema está desacoplado en cuatro servicios autónomos orquestados media
                    │                                  │
                    ▼                                  │
 ┌───────────────────────────────────┐    ┌───────────────────────────────┐
-│           POSTGRESQL 16          │    │    FRONTEND SPA (Angular 18)  │
+│           POSTGRESQL 16           │    │    FRONTEND SPA (Angular 18)  │
 │ - Schemas relacionales            │    │ - Dashboard de métricas       │
 │ - Índices GIN (Full-Text & JSONB) │    │ - Explorador con búsqueda GIN │
 │ - Persistencia para Spring Boot   │    │ - Gestor de Reglas y Fuentes  │
-│ - Puerto local para desarrollo   │    │ - Nginx reverse-proxy         │
+│ - Puerto local para desarrollo    │    │ - Nginx reverse-proxy         │
 └───────────────────────────────────┘    └───────────────────────────────┘
 ```
 
